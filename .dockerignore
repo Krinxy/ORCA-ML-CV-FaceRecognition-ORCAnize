@@ -1,0 +1,10 @@
+**/bin
+**/obj
+.git
+config/.env
+data
+models
+output
+datasets
+ml/data
+ml/runs
