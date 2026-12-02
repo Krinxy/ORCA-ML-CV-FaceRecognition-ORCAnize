@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+!include orca-theme.puml
+Container_Boundary(ml, "ML (ml/inference)") {
+  Component(capture, "CameraSource", "C#", "30 fps capture, 5 fps inference, mock = video file")
+  Component(detect, "Detector", "ONNX", "Registry: imported or custom")
+  Component(depth, "DepthAnalyzer", "C#", "Liveness, depth features")
+  Component(embed, "Embedder", "ONNX", "Registry: rgb, rgbd, depth")
+  Component(gallery, "Gallery", "C#", "Prototypes per member, cosine, unknown = new_person")
+  Component(pub, "EventPublisher", "C#", "face_event on the bus")
+}
+Rel(capture, detect, "Frame")
+Rel(detect, depth, "Face")
+Rel(depth, embed, "RGB and depth")
+Rel(embed, gallery, "Vector")
+Rel(gallery, pub, "Match or new_person")
+@enduml

@@ -1,0 +1,29 @@
+@startuml
+!include <C4/C4_Container>
+!include orca-theme.puml
+LAYOUT_LEFT_RIGHT()
+HIDE_STEREOTYPE()
+skinparam defaultFontSize 17
+skinparam linetype ortho
+skinparam RoundCorner 0
+skinparam nodesep 50
+skinparam ranksep 170
+
+Person(user, "Club members", "Guests, moderators, admin")
+System_Ext(cam, "Depth camera")
+System_Boundary(pi, "Raspberry Pi") {
+  Container(proxy, "Caddy", "Caddy", "TLS, rate limit, only published port")
+  Container(ui, "UI", "ui/web", "Website and desktop window")
+  Container(gw, "Gateway", "C# / app/gateway", "/api; members, checkin, calendar, ranking")
+  Container(ml, "ML", "C# ONNX Runtime / ml/", "Detection and embedding, bus access only")
+  ContainerQueue(bus, "Bus", "Mosquitto MQTT", "face_event, checkin_event")
+  ContainerDb(db, "Database", "PostgreSQL", "Members, check-ins, meetings, embeddings")
+}
+Rel(user, proxy, "HTTPS")
+Rel(proxy, ui, "/")
+Rel(proxy, gw, "/api")
+Rel(cam, ml, "USB")
+Rel(ml, bus, "events")
+Rel(bus, gw, "events")
+Rel(gw, db, "SQL")
+@enduml

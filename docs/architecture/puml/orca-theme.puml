@@ -1,0 +1,20 @@
+' ORCA brand theme for the C4 diagrams. Include after the C4 library.
+skinparam defaultFontName Montserrat
+skinparam defaultFontSize 14
+skinparam backgroundColor #F5F6F3
+skinparam shadowing false
+skinparam ArrowColor #4F5B6A
+skinparam ArrowFontColor #4F5B6A
+skinparam ArrowFontSize 12
+skinparam RoundCorner 16
+skinparam wrapWidth 220
+skinparam ArrowThickness 1.5
+UpdateElementStyle("person", $bgColor="#1A2C44", $fontColor="#F5F6F3", $borderColor="#1A2C44")
+UpdateElementStyle("external_person", $bgColor="#A3AEBB", $fontColor="#0B1A2E", $borderColor="#A3AEBB")
+UpdateElementStyle("system", $bgColor="#1195A4", $fontColor="#0B1A2E", $borderColor="#1195A4")
+UpdateElementStyle("external_system", $bgColor="#E9EDEF", $fontColor="#0B1A2E", $borderColor="#D3DAE0")
+UpdateElementStyle("container", $bgColor="#1195A4", $fontColor="#0B1A2E", $borderColor="#0E7480")
+UpdateElementStyle("component", $bgColor="#1195A4", $fontColor="#0B1A2E", $borderColor="#0E7480")
+UpdateElementStyle("containerdb", $bgColor="#E9EDEF", $fontColor="#0B1A2E", $borderColor="#A3AEBB")
+UpdateElementStyle("containerqueue", $bgColor="#E9EDEF", $fontColor="#0B1A2E", $borderColor="#A3AEBB")
+UpdateBoundaryStyle($bgColor="none", $fontColor="#4F5B6A", $borderColor="#A3AEBB")
