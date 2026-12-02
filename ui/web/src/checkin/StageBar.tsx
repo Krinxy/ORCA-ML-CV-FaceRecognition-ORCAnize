@@ -13,31 +13,27 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
-import { Camera, CameraOff, Maximize, Minimize, ScanFace, Network, Users } from 'lucide-react'
+import { FlaskConical, Maximize, Minimize, Network, ScanFace, Users, Video, VideoOff } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Segmented } from '../components/Segmented'
 import type { CameraState } from '../hooks'
 
 export type Mode = 'camera' | 'network'
+export type Source = 'live' | 'mock'
 
 interface Props {
   mode: Mode
   onMode: (mode: Mode) => void
-  camera: { state: CameraState; start: () => Promise<void>; stop: () => void }
+  source: Source
+  onSource: (source: Source) => void
+  cameraState: CameraState
+  onStop: () => void
   count: number
   fullscreen: { supported: boolean; active: boolean; toggle: () => void }
 }
 
-const HINTS: Record<CameraState, string> = {
-  off: 'Camera off. Showing a simulated view.',
-  starting: 'Starting the camera...',
-  live: 'Live preview stays on this device. Nothing is recorded.',
-  denied: 'Camera not available. Showing a simulated view.',
-}
-
 /** Overlay controls along the top edge of the stage. */
-export function StageBar({ mode, onMode, camera, count, fullscreen }: Props) {
-  const live = camera.state === 'live'
+export function StageBar({ mode, onMode, source, onSource, cameraState, onStop, count, fullscreen }: Props) {
   return (
     <div className="stagebar">
       <div className="stagebar__left">
@@ -45,10 +41,13 @@ export function StageBar({ mode, onMode, camera, count, fullscreen }: Props) {
           items={[{ id: 'camera', label: 'Camera', icon: ScanFace }, { id: 'network', label: 'Network', icon: Network }]} />
         {mode === 'camera' && (
           <>
-            <Button variant="chip" icon={live ? CameraOff : Camera} disabled={camera.state === 'starting'} onClick={live ? camera.stop : () => void camera.start()}>
-              {live ? 'Stop camera' : 'Start camera'}
-            </Button>
-            <p className={`stage__hint${camera.state === 'denied' ? ' stage__hint--warn' : ''}`}>{HINTS[camera.state]}</p>
+            <Segmented label="Source" value={source} onChange={onSource}
+              items={[{ id: 'live', label: 'Live camera', short: 'Live', icon: Video }, { id: 'mock', label: 'Mock', icon: FlaskConical }]} />
+            {cameraState === 'live' && (
+              <Button variant="chip" collapse icon={VideoOff} onClick={onStop}>
+                Stop camera
+              </Button>
+            )}
           </>
         )}
       </div>

@@ -14,6 +14,7 @@
 // Last modified:  2026-12-02
 // =============================================================================
 import { CalendarDays, ScanFace } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { asset } from '../asset'
 import { LinkButton } from '../components/LinkButton'
 import { Leiterbahn } from '../components/Leiterbahn'
@@ -25,7 +26,24 @@ const ABOUT = [
   { term: 'What', text: 'We solder, screw and test. We build robots, and sometimes they fall over. You do not need any prior knowledge.' },
 ]
 
+const PHOTO = 'brand/workshop.jpg'
+
+/** The workshop photo appears only when the file exists. No empty placeholder box. */
+function usePhoto(): boolean {
+  const [exists, setExists] = useState(false)
+  useEffect(() => {
+    const img = new Image()
+    img.onload = () => setExists(true)
+    img.src = asset(PHOTO)
+    return () => {
+      img.onload = null
+    }
+  }, [])
+  return exists
+}
+
 export function HomePage() {
+  const photo = usePhoto()
   return (
     <>
       <section className="hero on-navy" aria-labelledby="hero-h">
@@ -39,8 +57,8 @@ export function HomePage() {
       </section>
 
       <div className="wrap page home">
-        <div className="home__grid">
-          <section aria-labelledby="about-h">
+        <div className={`home__grid${photo ? ' home__grid--photo' : ''}`}>
+          <section className="card" aria-labelledby="about-h">
             <h2 id="about-h">About ORCA</h2>
             <dl className="about">
               {ABOUT.map(({ term, text }) => (
@@ -51,7 +69,7 @@ export function HomePage() {
               ))}
             </dl>
           </section>
-          <section aria-labelledby="round-h">
+          <section className="card" aria-labelledby="round-h">
             <h2 id="round-h">Our weekly round</h2>
             <p>Every week starts with a round. ORCAnize organizes it:</p>
             <ol className="steps">
@@ -61,9 +79,11 @@ export function HomePage() {
             </ol>
             <p className="small mute">Check-in uses the camera. No image is stored, and unknown faces are discarded.</p>
           </section>
-          <figure className="photo" aria-label="Placeholder for a photo from the workshop">
-            <span>Photo from the workshop</span>
-          </figure>
+          {photo && (
+            <figure className="photo">
+              <img src={asset(PHOTO)} alt="From the workshop" />
+            </figure>
+          )}
         </div>
         <div className="home__cta">
           <LinkButton size="lg" icon={ScanFace} href="#/checkin">

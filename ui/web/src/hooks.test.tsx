@@ -15,7 +15,7 @@
 // =============================================================================
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useBox, useNow } from './hooks'
+import { cameraErrorState, useBox, useNow } from './hooks'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -58,5 +58,19 @@ describe('useNow', () => {
     expect(result.current).toBe(1000)
     act(() => void vi.advanceTimersByTime(3000))
     expect(result.current).toBe(4000)
+  })
+})
+
+describe('cameraErrorState', () => {
+  it('maps browser errors to states', () => {
+    expect(cameraErrorState({ name: 'NotAllowedError' })).toBe('denied')
+    expect(cameraErrorState({ name: 'SecurityError' })).toBe('denied')
+    expect(cameraErrorState({ name: 'NotFoundError' })).toBe('nodevice')
+    expect(cameraErrorState({ name: 'OverconstrainedError' })).toBe('nodevice')
+    expect(cameraErrorState({ name: 'NotReadableError' })).toBe('busy')
+    expect(cameraErrorState({ name: 'AbortError' })).toBe('busy')
+    expect(cameraErrorState(new Error('x'))).toBe('error')
+    expect(cameraErrorState(null)).toBe('error')
+    expect(cameraErrorState('nope')).toBe('error')
   })
 })

@@ -66,7 +66,28 @@ export function useVersion(): Version | null {
   return version
 }
 
-export type CameraState = 'off' | 'starting' | 'live' | 'denied'
+export type CameraState = 'off' | 'starting' | 'live' | 'denied' | 'nodevice' | 'busy' | 'unsupported' | 'error'
+
+/** Maps the error of getUserMedia to a state the UI can explain. */
+export function cameraErrorState(err: unknown): CameraState {
+  const name = typeof err === 'object' && err !== null && 'name' in err ? String((err as { name: unknown }).name) : ''
+  switch (name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+    case 'PermissionDeniedError':
+      return 'denied'
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+    case 'DevicesNotFoundError':
+      return 'nodevice'
+    case 'NotReadableError':
+    case 'TrackStartError':
+    case 'AbortError':
+      return 'busy'
+    default:
+      return 'error'
+  }
+}
 
 /** Local camera preview. The stream never leaves the page: nothing is recorded or uploaded. */
 export function useCamera() {
@@ -74,27 +95,39 @@ export function useCamera() {
   const streamRef = useRef<MediaStream | null>(null)
   const [state, setState] = useState<CameraState>('off')
 
-  const stop = useCallback(() => {
+  const release = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
     streamRef.current = null
     if (videoRef.current) videoRef.current.srcObject = null
-    setState('off')
   }, [])
+
+  const stop = useCallback(() => {
+    release()
+    setState('off')
+  }, [release])
 
   const start = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
-      setState('denied')
+      setState('unsupported')
       return
     }
+    release()
     setState('starting')
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
       streamRef.current = stream
+      // If the camera is unplugged or taken by another app, say so instead of freezing.
+      stream.getVideoTracks?.().forEach((t) => {
+        t.onended = () => {
+          streamRef.current = null
+          setState('busy')
+        }
+      })
       setState('live')
-    } catch {
-      setState('denied')
+    } catch (err) {
+      setState(cameraErrorState(err))
     }
-  }, [])
+  }, [release])
 
   // The video element exists only while live, so the stream is attached after render.
   useEffect(() => {

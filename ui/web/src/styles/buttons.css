@@ -40,6 +40,8 @@
 /* Segmented control: tabs or toggles, same look. */
 .seg { display: inline-flex; padding: 4px; gap: 4px; background: var(--grey-1); border: 2px solid transparent; border-radius: var(--r-ctl); }
 .seg button svg { flex: none; }
+.seg__short { display: none; }
+@media (max-width: 900px) { .seg__long { display: none; } .seg__short { display: inline; } }
 .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 1.125rem; border: 0; border-radius: 9px;
   background: transparent; color: var(--grey-4); font-weight: 700; transition: background-color 0.15s, color 0.15s; }
 .seg button:hover { color: var(--navy); background: var(--line); }

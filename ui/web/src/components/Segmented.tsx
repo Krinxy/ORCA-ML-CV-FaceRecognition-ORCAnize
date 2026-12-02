@@ -19,6 +19,8 @@ import { useRef, type KeyboardEvent } from 'react'
 interface Item<T extends string> {
   id: T
   label: string
+  /** Shorter text for narrow screens. */
+  short?: string
   icon?: LucideIcon
 }
 
@@ -44,13 +46,20 @@ export function Segmented<T extends string>({ items, value, onChange, label, tab
   }
   return (
     <div className="seg" role={tabs ? 'tablist' : 'group'} aria-label={label}>
-      {items.map(({ id, label: text, icon: Icon }, i) => (
-        <button key={id} ref={(el) => { refs.current[id] = el }} type="button" onClick={() => onChange(id)} onKeyDown={(e) => onKey(e, i)}
+      {items.map(({ id, label: text, short, icon: Icon }, i) => (
+        <button key={id} aria-label={short ? text : undefined} ref={(el) => { refs.current[id] = el }} type="button" onClick={() => onChange(id)} onKeyDown={(e) => onKey(e, i)}
           {...(tabs
             ? { role: 'tab', 'aria-selected': value === id, 'aria-controls': panelId, tabIndex: value === id ? 0 : -1 }
             : { 'aria-pressed': value === id })}>
           {Icon && <Icon size={20} strokeWidth={2} aria-hidden="true" />}
-          <span>{text}</span>
+          {short ? (
+            <>
+              <span className="seg__long" aria-hidden="true">{text}</span>
+              <span className="seg__short" aria-hidden="true">{short}</span>
+            </>
+          ) : (
+            <span>{text}</span>
+          )}
         </button>
       ))}
     </div>

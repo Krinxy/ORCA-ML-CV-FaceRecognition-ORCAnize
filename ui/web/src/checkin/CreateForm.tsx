@@ -16,6 +16,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { GROUPS, LANGUAGES, type Group, type Language } from '../mock/types'
 import { Button } from '../components/Button'
+import { Select } from '../components/Select'
 import { Field, describedBy } from './Field'
 
 export interface NewMember {
@@ -95,7 +96,7 @@ export function CreateForm({ idPrefix, isTaken, suggest, onSubmit }: Props) {
             onChange={(e) => setPseudonym(e.target.value.toLowerCase())} />
         </Field>
         <Field id={id('group')} label="Course group" error={errors.group}>
-          <select id={id('group')} name="group" value={group} aria-invalid={!!errors.group}
+          <Select id={id('group')} name="group" value={group} aria-invalid={!!errors.group}
             aria-describedby={describedBy(id('group'), undefined, errors.group)} onChange={(e) => setGroup(e.target.value)}>
             <option value="">Choose a group</option>
             {GROUPS.map((g) => (
@@ -103,7 +104,7 @@ export function CreateForm({ idPrefix, isTaken, suggest, onSubmit }: Props) {
                 {g}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <fieldset className="field choice">
           <legend>Language</legend>

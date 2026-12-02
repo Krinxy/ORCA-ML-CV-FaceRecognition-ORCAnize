@@ -22,6 +22,7 @@ import { Button } from './Button'
 import { KpiCard } from './KpiCard'
 import { LinkButton } from './LinkButton'
 import { Segmented } from './Segmented'
+import { Select } from './Select'
 import { Slicer } from './Slicer'
 import { Sparkline } from '../charts/Sparkline'
 
@@ -101,5 +102,26 @@ describe('Slicer and KPI', () => {
   it('draws a sparkline for a flat series too', () => {
     render(<Sparkline values={[3, 3, 3]} label="Flat" />)
     expect(screen.getByRole('img', { name: 'Flat' }).querySelectorAll('circle')).toHaveLength(1)
+  })
+})
+
+describe('Select', () => {
+  it('is a real select with a chevron, keyboard and label support', async () => {
+    const on = vi.fn()
+    render(
+      <>
+        <label htmlFor="s">Pick</label>
+        <Select id="s" defaultValue="a" onChange={(e) => on(e.target.value)}>
+          <option value="a">A</option>
+          <option value="b">B</option>
+        </Select>
+      </>,
+    )
+    const select = screen.getByLabelText('Pick')
+    expect(select.tagName).toBe('SELECT')
+    expect(select.parentElement).toHaveClass('select')
+    expect(select.parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    await userEvent.setup().selectOptions(select, 'b')
+    expect(on).toHaveBeenCalledWith('b')
   })
 })

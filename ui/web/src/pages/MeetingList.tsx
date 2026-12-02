@@ -19,6 +19,7 @@ import { Button } from '../components/Button'
 import { useNow } from '../hooks'
 import { MEETINGS } from '../mock/data'
 import { dayOf, formatDate, isoWeek, monthShort } from '../mock/format'
+import { alreadySignedUp } from '../mock/log'
 import { signupLeft, windowLabel } from '../mock/meetings'
 import { useMock } from '../mock/store'
 import type { Meeting } from '../mock/types'
@@ -28,12 +29,14 @@ interface RowProps {
   meeting: Meeting
   /** The nickname signed up in this session, if any. */
   mine?: string
+  /** A friendly note, for example that this date is already taken care of. */
+  notice?: string
   now: number
   onSignUp: () => void
   onCancel: () => void
 }
 
-function Row({ meeting, mine, now, onSignUp, onCancel }: RowProps) {
+function Row({ meeting, mine, notice, now, onSignUp, onCancel }: RowProps) {
   const left = signupLeft(meeting, now)
   const closed = left <= 0
   const full = formatDate(meeting.date)
@@ -55,6 +58,11 @@ function Row({ meeting, mine, now, onSignUp, onCancel }: RowProps) {
             </button>
           </p>
         )}
+        {notice && (
+          <p className="mrow__notice" role="status">
+            {notice}
+          </p>
+        )}
       </div>
       <p className="mrow__count" aria-live="polite">
         <Users size={18} strokeWidth={2} aria-hidden="true" /> {meeting.signedUp + (mine ? 1 : 0)} signed up
@@ -74,6 +82,19 @@ export function MeetingList() {
   const now = useNow()
   const [target, setTarget] = useState<Meeting | null>(null)
   const [mine, setMine] = useState<Record<string, string>>({})
+  /** The nickname used for the first sign-up. Every later sign-up is one tap. */
+  const [me, setMe] = useState<string | null>(null)
+  const [notice, setNotice] = useState<Record<string, string>>({})
+  const join = (m: Meeting, nickname: string) => {
+    signUp(m.id, nickname)
+    setMine((prev) => ({ ...prev, [m.id]: nickname }))
+  }
+  const tap = (m: Meeting) => {
+    setNotice({})
+    if (me === null) return setTarget(m)
+    if (alreadySignedUp(state, m.id, me)) return setNotice({ [m.id]: `You are already signed up for ${formatDate(m.date)}. One sign-up per date is enough.` })
+    join(m, me)
+  }
   const weeks = [...new Set(MEETINGS.map((m) => isoWeek(m.date)))]
   return (
     <div className="mlist">
@@ -88,7 +109,7 @@ export function MeetingList() {
         <section key={kw} className="mweek" aria-label={`KW ${kw}`}>
           <h3 className="mweek__h">KW {kw}</h3>
           {MEETINGS.filter((m) => isoWeek(m.date) === kw).map((m) => (
-            <Row key={m.id} meeting={m} mine={mine[m.id]} now={now} onSignUp={() => setTarget(m)}
+            <Row key={m.id} meeting={m} mine={mine[m.id]} notice={notice[m.id]} now={now} onSignUp={() => tap(m)}
               onCancel={() => {
                 cancel(m.id, mine[m.id] ?? '')
                 setMine((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== m.id)))
@@ -97,10 +118,10 @@ export function MeetingList() {
         </section>
       ))}
       {target && (
-        <SignUpSheet meeting={target} state={state} onClose={() => setTarget(null)}
+        <SignUpSheet meeting={target} onClose={() => setTarget(null)}
           onSignUp={(nickname) => {
-            signUp(target.id, nickname)
-            setMine((prev) => ({ ...prev, [target.id]: nickname }))
+            setMe(nickname)
+            join(target, nickname)
             setTarget(null)
           }} />
       )}

@@ -13,7 +13,6 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
-import { Info } from 'lucide-react'
 import { useState } from 'react'
 import { Segmented } from '../components/Segmented'
 import { EXTERNAL_VISITS, GUEST_VISITS, MOCK_TODAY, RANKING } from '../mock/data'
@@ -81,10 +80,6 @@ export function RankingPanel() {
         <VisitList title="Guests" rows={GUEST_VISITS} period={period} />
         <VisitList title="External" rows={EXTERNAL_VISITS} period={period} />
       </div>
-      <p className="note">
-        <Info size={20} strokeWidth={2} aria-hidden="true" />
-        <span>Only members who opted in appear here. Guests and external people are not ranked. You can leave the ranking any time.</span>
-      </p>
     </div>
   )
 }

@@ -14,6 +14,7 @@
 // Last modified:  2026-12-02
 // =============================================================================
 import { useId, useState } from 'react'
+import { Select } from '../components/Select'
 import { NetworkDiagram } from './NetworkDiagram'
 import { PRESETS } from './presets'
 
@@ -26,13 +27,13 @@ export function NetworkView() {
     <div className="netview">
       <div className="netview__pick">
         <label htmlFor={id}>Network</label>
-        <select id={id} value={presetId} onChange={(e) => setPresetId(e.target.value)}>
+        <Select id={id} value={presetId} onChange={(e) => setPresetId(e.target.value)}>
           {PRESETS.map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {spec && <NetworkDiagram key={spec.id} spec={spec} />}
     </div>

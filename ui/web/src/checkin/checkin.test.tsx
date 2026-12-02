@@ -13,7 +13,7 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
@@ -269,38 +269,93 @@ describe('manual check-in (+)', () => {
   })
 })
 
-describe('camera', () => {
-  const stream = { getTracks: () => [{ stop: vi.fn() }] }
+describe('camera: live and mock', () => {
+  const track = { stop: vi.fn(), onended: null as null | (() => void) }
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] }
+  const liveButton = () => screen.getByRole('button', { name: 'Live camera' })
+  const mockButton = () => screen.getByRole('button', { name: 'Mock' })
+  const fail = (name: string) => vi.fn(async () => Promise.reject(Object.assign(new Error(name), { name })))
 
-  it('starts the local preview and stops it again', async () => {
+  it('starts in mock mode with simulated faces and says so', () => {
+    render(<App />)
+    expect(mockButton()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Mock view, simulated detection')).toBeInTheDocument()
+    expect(known()).toBeInTheDocument()
+    expect(screen.queryByLabelText('Live camera preview')).toBeNull()
+  })
+
+  it('starts the local preview, keeps the simulated boxes on top and stops it again', async () => {
     const getUserMedia = vi.fn(async () => stream)
     vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia } })
     HTMLMediaElement.prototype.play = vi.fn(async () => undefined)
     const u = user()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Start camera' }))
+    await u.click(liveButton())
     expect(getUserMedia).toHaveBeenCalledWith({ video: { facingMode: 'user' }, audio: false })
     expect(await screen.findByLabelText('Live camera preview')).toBeInTheDocument()
-    expect(screen.getByText(/Nothing is recorded/)).toBeInTheDocument()
+    expect(liveButton()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Simulated detection on live video')).toBeInTheDocument()
+    expect(screen.getByText('Live video stays on this device. Nothing is recorded or uploaded.')).toBeInTheDocument()
+    // The full flow works with the camera feed behind the boxes.
+    expect(known()).toHaveClass('face--live')
+    await u.click(unknown())
+    expect(screen.getByRole('dialog', { name: 'New here? Pick your nickname' })).toBeInTheDocument()
+    await u.keyboard('{Escape}')
     await u.click(screen.getByRole('button', { name: 'Stop camera' }))
+    expect(screen.queryByLabelText('Live camera preview')).toBeNull()
+    expect(track.stop).toHaveBeenCalled()
+    expect(mockButton()).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('goes back to mock and releases the camera when Mock is chosen', async () => {
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia: vi.fn(async () => stream) } })
+    const u = user()
+    render(<App />)
+    await u.click(liveButton())
+    await screen.findByLabelText('Live camera preview')
+    await u.click(mockButton())
     expect(screen.queryByLabelText('Live camera preview')).toBeNull()
   })
 
-  it('falls back to the simulated view when the camera is denied', async () => {
-    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia: vi.fn(async () => Promise.reject(new Error('denied'))) } })
+  it.each([
+    ['NotAllowedError', 'Camera blocked'],
+    ['NotFoundError', 'No camera found'],
+    ['NotReadableError', 'Camera in use'],
+    ['SomethingElse', 'Camera did not start'],
+  ])('explains %s and offers a retry', async (name, title) => {
+    const getUserMedia = fail(name)
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia } })
     const u = user()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Start camera' }))
-    await waitFor(() => expect(screen.getByText(/Camera not available/)).toBeInTheDocument())
-    expect(known()).toBeInTheDocument()
+    await u.click(liveButton())
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Unknown face/ })).toBeNull()
+    getUserMedia.mockImplementationOnce(async () => stream as never)
+    await u.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByLabelText('Live camera preview')).toBeInTheDocument()
+    expect(getUserMedia).toHaveBeenCalledTimes(2)
   })
 
-  it('falls back when the browser has no camera API', async () => {
+  it('says the browser cannot use the camera and offers the mock view', async () => {
     vi.stubGlobal('navigator', { ...navigator, mediaDevices: undefined })
     const u = user()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Start camera' }))
-    expect(screen.getByText(/Camera not available/)).toBeInTheDocument()
+    await u.click(liveButton())
+    expect(screen.getByRole('heading', { name: 'Camera not available here' })).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Use mock' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(known()).toBeInTheDocument()
+  })
+
+  it('reports a camera that disappears', async () => {
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia: vi.fn(async () => stream) } })
+    const u = user()
+    render(<App />)
+    await u.click(liveButton())
+    await screen.findByLabelText('Live camera preview')
+    act(() => track.onended?.())
+    expect(await screen.findByRole('heading', { name: 'Camera in use' })).toBeInTheDocument()
   })
 })
 

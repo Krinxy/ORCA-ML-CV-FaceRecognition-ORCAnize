@@ -9,6 +9,12 @@
 .stagebar { position: absolute; z-index: 3; left: 1rem; right: 1rem; top: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; pointer-events: none; }
 .stagebar > * { pointer-events: auto; }
 .stagebar__left, .stagebar__right { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.face.face--live { background: transparent; }
+.simchip { position: absolute; z-index: 2; right: 1rem; top: 4.5rem; display: flex; flex-direction: column; gap: 0.125rem; max-width: 19rem; padding: 0.5rem 0.875rem;
+  border-radius: var(--r-ctl); background: rgb(11 26 46 / 0.88); border: 2px solid var(--navy-2); font-size: 0.8125rem; }
+.simchip b { font-size: 0.875rem; }
+.simchip p { max-width: none; color: var(--grey-3); }
+.closed__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .stage__hint { font-size: 0.875rem; color: var(--paper); padding: 0.25rem 0.625rem; background: rgb(11 26 46 / 0.86); border-radius: 8px; max-width: 22rem; }
 .countchip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--touch); padding: 0 1.125rem; border-radius: 999px; background: rgb(11 26 46 / 0.88);
   border: 2px solid var(--navy-2); font-size: 0.9375rem; font-weight: 700; white-space: nowrap; }
@@ -54,6 +60,7 @@
   .stagebar { flex-wrap: wrap; }
   .stagebar__left { flex-wrap: wrap; }
   .stage__panel { top: 7.5rem; }
+  .simchip { top: auto; right: auto; left: 1rem; bottom: 6.5rem; }
 }
 @media (max-width: 640px), (max-height: 560px) { .stage__hint:not(.stage__hint--warn) { display: none; } }
 
@@ -62,6 +69,8 @@
   .tabbar__in { padding-top: 2px; padding-bottom: 2px; }
   .stagebar { top: 0.5rem; left: 0.5rem; right: 0.5rem; }
   .stage__fab { right: 0.75rem; bottom: 3.25rem; }
+  .simchip { right: 0.5rem; top: 3.75rem; }
+  .simchip p { display: none; }
   .toast { left: 0.75rem; bottom: 3.25rem; }
   .stage__panel { top: 4rem; bottom: 3.25rem; left: 0.5rem; right: 0.5rem; padding: 0.75rem 1rem; }
 }

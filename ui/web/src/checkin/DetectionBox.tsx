@@ -40,7 +40,7 @@ export function DetectionBox({ detection, silhouette, onPick }: Props) {
     ? `${pseudonym}, ${Math.round((similarity ?? 0) * 100)} percent match. Confirm who you are.`
     : 'Unknown face. Tap to join.'
   return (
-    <button type="button" className={`face face--${kind}`} style={{ left: `${box.cx}%`, top: `${box.top}%`, '--h': box.h } as CSSProperties}
+    <button type="button" className={`face face--${kind}${silhouette ? '' : ' face--live'}`} style={{ left: `${box.cx}%`, top: `${box.top}%`, '--h': box.h } as CSSProperties}
       aria-label={label} onClick={() => onPick(detection)}>
       {silhouette && <Silhouette />}
       <span className="face__label" aria-hidden="true">

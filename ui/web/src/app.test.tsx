@@ -76,6 +76,26 @@ describe('home', () => {
     expect(screen.getByRole('link', { name: 'See dates' })).toHaveAttribute('href', '#/dates')
   })
 
+  it('shows no photo box until a workshop photo exists, then shows the photo', async () => {
+    const Real = window.Image
+    let loaded: (() => void) | null = null
+    class FakeImage {
+      onload: (() => void) | null = null
+      set src(_v: string) {
+        loaded = () => this.onload?.()
+      }
+    }
+    window.Image = FakeImage as unknown as typeof Image
+    open('home')
+    expect(document.querySelector('.photo')).toBeNull()
+    expect(screen.queryByText(/Photo from the workshop/)).toBeNull()
+    expect(document.querySelector('.home__grid--photo')).toBeNull()
+    act(() => loaded?.())
+    expect(await screen.findByRole('img', { name: 'From the workshop' })).toHaveAttribute('src', expect.stringContaining('brand/workshop.jpg'))
+    expect(document.querySelector('.home__grid--photo')).not.toBeNull()
+    window.Image = Real
+  })
+
   it('talks about ORCA and the weekly round, uses the real signet and has no logo explanation', () => {
     open('home')
     expect(screen.getByRole('heading', { name: 'About ORCA' })).toBeInTheDocument()
@@ -133,12 +153,14 @@ describe('dates and ranking on one page', () => {
     expect(screen.queryByText(/meeting code word/i)).toBeNull()
   })
 
-  it('signs up with a nickname once per date and reserves the nickname', async () => {
+  it('signs up once with a nickname, then with one tap, never asks for a code word', async () => {
     const user = userEvent.setup()
     open('dates')
     const row = screen.getByRole('article', { name: 'Reading sensors' })
     await user.click(within(row).getByRole('button', { name: /Sign up for Reading sensors/ }))
     const dialog = screen.getByRole('dialog', { name: 'Sign up for Thu, 19 March' })
+    expect(within(dialog).queryByLabelText(/code word/i)).toBeNull()
+    expect(within(dialog).getAllByRole('textbox')).toHaveLength(1)
     await user.click(within(dialog).getByRole('button', { name: 'Sign up' }))
     expect(within(dialog).getByText('Use 3 to 12 lowercase letters or digits.')).toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('Your nickname'), 'newbie')
@@ -147,30 +169,29 @@ describe('dates and ranking on one page', () => {
     expect(within(row).getByText(/Signed up as newbie/)).toBeInTheDocument()
     expect(within(row).getByText(/8 signed up/)).toBeInTheDocument()
 
-    // The same nickname for the same date is blocked, kindly.
-    await user.click(within(row).getByRole('button', { name: /Sign up for Reading sensors/ }))
-    await user.type(screen.getByLabelText('Your nickname'), 'newbie')
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign up' }))
-    expect(screen.getByText('You are already signed up for Thu, 19 March. One sign-up per date is enough.')).toBeInTheDocument()
-    await user.keyboard('{Escape}')
-
-    // Another date works, and the nickname is taken for registration everywhere.
+    // The next date is one tap: no dialog.
     const other = screen.getByRole('article', { name: 'Test run on the track' })
     await user.click(within(other).getByRole('button', { name: /Sign up for Test run on the track/ }))
-    await user.type(screen.getByLabelText('Your nickname'), 'newbie')
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign up' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(within(other).getByText(/Signed up as newbie/)).toBeInTheDocument()
+    expect(within(other).getByText(/13 signed up/)).toBeInTheDocument()
+
+    // A second sign-up for the same date is blocked, kindly.
+    await user.click(within(row).getByRole('button', { name: /Sign up for Reading sensors/ }))
+    expect(within(row).getByRole('status')).toHaveTextContent('You are already signed up for Thu, 19 March. One sign-up per date is enough.')
+    expect(within(row).getByText(/8 signed up/)).toBeInTheDocument()
 
     await user.click(within(row).getByRole('button', { name: /Cancel sign-up for Reading sensors/ }))
     expect(within(row).getByText(/7 signed up/)).toBeInTheDocument()
     expect(within(row).queryByText(/Signed up as/)).toBeNull()
 
+    // The nickname is taken for the registration at the door.
     act(() => {
       window.location.hash = '#/checkin'
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     await user.click(await screen.findByRole('button', { name: /Unknown face/ }))
-    await user.type(screen.getByLabelText('Your nickname'), 'newbie')
+    await user.type(screen.getByLabelText('Your nickname', { exact: true }), 'newbie')
     expect(screen.getByText('That nickname is taken. Pick another.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try newbie2' })).toBeInTheDocument()
   })
@@ -196,7 +217,8 @@ describe('dates and ranking on one page', () => {
     expect(screen.getByRole('button', { name: 'Semester' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(members).getAllByRole('listitem')[0]).toHaveTextContent('k7m2')
     expect(screen.getByText('Nickname')).toBeInTheDocument()
-    expect(screen.getByText(/Only members who opted in/)).toBeInTheDocument()
+    expect(screen.queryByText(/opted in/i)).toBeNull()
+    expect(screen.queryByText(/not ranked/i)).toBeNull()
   })
 })
 

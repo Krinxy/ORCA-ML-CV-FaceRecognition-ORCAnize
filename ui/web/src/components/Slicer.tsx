@@ -14,6 +14,7 @@
 // Last modified:  2026-12-02
 // =============================================================================
 import { useId } from 'react'
+import { Select } from './Select'
 
 interface Props<T extends string | number> {
   label: string
@@ -22,20 +23,20 @@ interface Props<T extends string | number> {
   onChange: (value: T) => void
 }
 
-/** A report slicer: a native select styled as a pill with its name in front. */
+/** A report slicer: a visible label and one clean select. */
 export function Slicer<T extends string | number>({ label, value, options, onChange }: Props<T>) {
   const id = useId()
   return (
     <div className="slicer">
       <label htmlFor={id}>{label}</label>
-      <select id={id} value={String(value)}
+      <Select id={id} value={String(value)}
         onChange={(e) => onChange(options.find((o) => String(o.value) === e.target.value)?.value ?? value)}>
         {options.map((o) => (
           <option key={String(o.value)} value={String(o.value)}>
             {o.label}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   )
 }

@@ -44,9 +44,17 @@
 /* Forms */
 .field { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; border: 0; padding: 0; margin: 0; }
 .field label, .field legend { font-weight: 700; font-size: 0.875rem; padding: 0; }
-.field input:not([type="radio"]), .field select, .searchbox input { width: 100%; min-height: var(--touch); padding: 0 0.875rem; border: 2px solid var(--grey-4);
+.field input:not([type="radio"]):not([type="checkbox"]), .searchbox input { width: 100%; min-height: var(--touch); padding: 0 0.875rem; border: 2px solid var(--grey-4);
   border-radius: var(--r-ctl); background: var(--paper); color: var(--navy); }
-.field--bad input, .field--bad select { border: 3px solid var(--petrol-dark); }
+.field--bad input, .field--bad .select select { border: 3px solid var(--petrol-dark); }
+
+/* One select for the whole app. */
+.select { position: relative; display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+.select select { appearance: none; -webkit-appearance: none; width: 100%; min-height: var(--touch); padding: 0 2.75rem 0 0.875rem; border: 2px solid var(--grey-4);
+  border-radius: var(--r-ctl); background: var(--paper); color: var(--navy); font-weight: 700; text-overflow: ellipsis; cursor: pointer; }
+.select select:hover { border-color: var(--navy); background: var(--grey-1); }
+.select svg { position: absolute; right: 0.875rem; pointer-events: none; color: var(--navy); }
+.field .select { display: flex; }
 .field__hint { font-size: 0.875rem; color: var(--grey-4); }
 .field__err { font-size: 0.875rem; font-weight: 700; color: var(--petrol-dark); }
 .field__row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; }

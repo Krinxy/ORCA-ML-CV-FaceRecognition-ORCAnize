@@ -29,7 +29,8 @@ import { ClosedCard } from './ClosedCard'
 import type { NewMember } from './CreateForm'
 import { KnownSheet } from './KnownSheet'
 import { ManualDialog } from './ManualDialog'
-import { StageBar, type Mode } from './StageBar'
+import { CameraProblem, PROBLEMS } from './CameraProblem'
+import { StageBar, type Mode, type Source } from './StageBar'
 import { UnknownSheet } from './UnknownSheet'
 
 type Open = { type: 'known'; detection: Detection } | { type: 'unknown' } | { type: 'manual' } | null
@@ -43,6 +44,7 @@ const ANSWER_TEXT: Record<Answer, (p: string) => string> = {
 export function CheckinPage() {
   const [open, setOpen] = useState<Open>(null)
   const [mode, setMode] = useState<Mode>('camera')
+  const [source, setSource] = useState<Source>('mock')
   const [meetingDay, setMeetingDay] = useState(true)
   const [status, setStatus] = useState('')
   const iso = today(meetingDay)
@@ -53,6 +55,13 @@ export function CheckinPage() {
   const rootRef = useRef<HTMLDivElement>(null)
   const addRef = useRef<HTMLButtonElement>(null)
   const fullscreen = useFullscreen(rootRef)
+  const changeSource = (next: Source) => {
+    setSource(next)
+    if (next === 'live') void camera.start()
+    else camera.stop()
+  }
+  const live = camera.state === 'live'
+  const problem = source === 'live' && camera.state in PROBLEMS
   const taken = (nickname: string) => isTaken(state, nickname)
   const suggest = (nickname: string) => suggestNickname(state, nickname)
 
@@ -88,16 +97,26 @@ export function CheckinPage() {
 
   return (
     <div className="checkin on-navy" ref={rootRef}>
-      <CameraStage live={camera.state === 'live'} videoRef={camera.videoRef} active={mode === 'camera' && isOpen} detections={detections}
+      <CameraStage live={live} videoRef={camera.videoRef} active={mode === 'camera' && isOpen && !problem} detections={detections}
         status={status} addRef={addRef} onAdd={() => setOpen({ type: 'manual' })}
         onPick={(d) => setOpen(d.kind === 'known' ? { type: 'known', detection: d } : { type: 'unknown' })}>
-        <StageBar mode={mode} onMode={setMode} camera={camera} count={state.checkedIn.length} fullscreen={fullscreen} />
+        <StageBar mode={mode} onMode={setMode} source={source} onSource={changeSource} cameraState={camera.state} onStop={() => changeSource('mock')}
+          count={state.checkedIn.length} fullscreen={fullscreen} />
+        {mode === 'camera' && isOpen && !problem && (
+          <div className="simchip">
+            <b>{source === 'mock' ? 'Mock view, simulated detection' : live ? 'Simulated detection on live video' : 'Starting the camera...'}</b>
+            <p>{source === 'mock' ? 'No camera needed. Switch to Live camera to use your webcam.' : 'Live video stays on this device. Nothing is recorded or uploaded.'}</p>
+          </div>
+        )}
         {mode === 'network' && (
           <div className="stage__panel on-light">
             <NetworkView />
           </div>
         )}
         {mode === 'camera' && !isOpen && <ClosedCard next={nextMeeting(iso)} />}
+        {mode === 'camera' && isOpen && problem && (
+          <CameraProblem state={camera.state} onRetry={() => void camera.start()} onMock={() => changeSource('mock')} />
+        )}
       </CameraStage>
       <Footer dark overlay
         lead={
