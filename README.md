@@ -14,48 +14,53 @@
 
 <p>
 <a href="#one-round-start-to-finish"><b>Overview</b></a> &nbsp;|&nbsp;
-<a href="#how-recognition-works"><b>Pipeline</b></a> &nbsp;|&nbsp;
-<a href="#metrics"><b>Metrics</b></a> &nbsp;|&nbsp;
-<a href="#screens"><b>UI</b></a> &nbsp;|&nbsp;
+<a href="#screens"><b>Screens</b></a> &nbsp;|&nbsp;
+<a href="#how-recognition-works"><b>Under the hood</b></a> &nbsp;|&nbsp;
 <a href="#try-it"><b>Try it</b></a> &nbsp;|&nbsp;
-<a href="#how-it-is-built"><b>Architecture</b></a> &nbsp;|&nbsp;
-<a href="#status"><b>Status</b></a> &nbsp;|&nbsp;
-<a href="#docs"><b>Docs</b></a> &nbsp;|&nbsp;
-<a href="#license"><b>License</b></a>
+<a href="#docs"><b>Docs</b></a>
 </p>
 
 <br>
 
 <img src="docs/assets/screenshots/checkin.png" alt="Check-in page: the camera view fills the screen, a face box carries your nickname" width="100%">
 
-<sub>**Check-in at the door.** The camera finds a face and shows your nickname. One tap confirms.</sub>
+<sub>**Check-in at the door.** The camera finds a face and shows your nickname. One tap confirms. The screen shows only an anonymous count of who is in, no list.</sub>
 
 </div>
 
 ## One round, start to finish
 
+ORCA (Open Robotics Club Ansbach) is a robotics club in Ansbach. Its members meet every week, and ORCAnize organizes that round: the dates and the check-in.
+
 - **Plan it.** The calendar matches course timetables to free slots, and members sign up.
 - **Walk in.** The camera at the door recognises you, the screen asks "Is this you?", and one tap checks you in.
 - **Join on the spot.** An unknown face is dropped at once. The screen shows a QR code, and the newcomer picks a nickname, gives consent and enters the day code the moderator set.
-- **See who came.** Attendance list, a ranking by nickname, and a dashboard that shows how often the recognition was right.
+- **See who came.** Attendance counts per calendar week, a ranking by nickname on the Dates page, and a dashboard that shows how often the recognition was right.
 - **Stay in control.** Members appear by nickname only. Only admin and moderator can resolve one. Deleting your data is part of the design, in the UI and over the API.
 - **Run it on a Pi or a PC.** One Docker Compose stack for a Raspberry Pi (arm64) in the club room, no cloud account. The web UI also opens in a desktop window on Windows, Linux and macOS.
 
-> [!IMPORTANT]
-> Members opt in. Only your nickname and a face vector are stored, never an image. Details: [`docs/01-privacy/`](docs/01-privacy/).
+<details>
+<summary><b>Privacy: before the camera records anything</b></summary>
+
+- **Does it keep my picture?** No. Frames are analysed in memory. Only your nickname and a face vector (embedding) are stored.
+- **What about people who did not sign up?** An unknown face is dropped at once.
+- **Who agreed to this?** Only members who gave consent. You can withdraw and have your data deleted in the UI or over the API.
+- **Who sees my name?** Nobody. The system knows your nickname. Only admins and moderators can resolve it.
+
+</details>
 
 ## Screens
 
-The web app has five tabs: Home, Check-in, Dates, Ranking and Dashboard.
+The web app has four tabs: Home, Check-in, Dates (with the ranking) and Dashboard.
 
 <table>
 <tr>
 <td width="33%"><img src="docs/assets/screenshots/checkin-unknown.png" alt="Check-in page with an unknown face" width="100%"><br><b>Unknown face</b><br>Dropped at once, QR code offered.</td>
 <td width="33%"><img src="docs/assets/screenshots/checkin-add.png" alt="QR code for registering a new member" width="100%"><br><b>Join by QR</b><br>Your nickname, consent, day code.</td>
-<td width="33%"><img src="docs/assets/screenshots/dates.png" alt="Calendar with meeting slots" width="100%"><br><b>Dates</b><br>Free slots and sign-up.</td>
+<td width="33%"><img src="docs/assets/screenshots/dates.png" alt="Calendar with meeting slots" width="100%"><br><b>Dates and ranking</b><br>Sign up, see who comes most.</td>
 </tr>
 <tr>
-<td width="33%"><img src="docs/assets/screenshots/ranking.png" alt="Ranking by nickname" width="100%"><br><b>Ranking</b><br>Nicknames only.</td>
+<td width="33%"><img src="docs/assets/screenshots/network.png" alt="Network view of the recognition pipeline" width="100%"><br><b>Network view</b><br>How the recognition is built.</td>
 <td width="33%"><img src="docs/assets/screenshots/dashboard.png" alt="Dashboard with recognition metrics" width="100%"><br><b>Quality dashboard</b><br>How often the match was right.</td>
 <td width="33%"><img src="docs/assets/screenshots/pi-checkin.png" alt="Check-in view for the 800 by 480 Pi screen" width="100%"><br><b>Pi screen</b><br>Sized for the Pi screen.</td>
 </tr>
@@ -69,9 +74,9 @@ The camera frame goes through the YuNet face detector. The face is cropped, alig
 
 ## Metrics
 
-The Dashboard tab counts how often a confirmed match was right (precision) and how often people answer No (rejected rate). It also shows how similar confirmed and rejected matches are, which decides the still-open threshold, and the check-ins per day. The charts below use invented mock data.
+The Dashboard tab counts how often a confirmed match was right (precision) and how often people answer No (rejected rate). It also shows how similar confirmed and rejected matches are, which decides the still-open threshold, and the check-ins per calendar week (KW). The charts below use invented mock data.
 
-<img src="docs/assets/diagrams/metrics-mock.svg" alt="Mock metrics dashboard: precision over time, similarity of matches, check-ins per day, top nicknames" width="100%">
+<img src="docs/assets/diagrams/metrics-mock.svg" alt="Mock metrics dashboard: precision over time, similarity of matches, check-ins per week, top nicknames" width="100%">
 
 The sweep command measures from which face size and JPEG quality a person is no longer recognized. These curves are mock data too.
 
@@ -90,7 +95,7 @@ The full stack behind Caddy answers at http://orca.localhost/orcanize/. Setup fo
 Caddy is the only published port. The gateway serves `/api` with the modules members, checkin, calendar and ranking. The ML container reads the camera and publishes face events on an MQTT bus. Also drawn: [C1 context](docs/assets/diagrams/c1-context.svg), [C3 gateway](docs/assets/diagrams/c3-component.svg) and [C3 ML](docs/assets/diagrams/c3-component-ml.svg).
 
 <div align="center">
-<img src="docs/assets/diagrams/architecture.svg" alt="Architecture: member, Caddy, UI, gateway, ML, MQTT bus and PostgreSQL on a Raspberry Pi, depth camera feeding ML" width="90%">
+<img src="docs/assets/diagrams/architecture.svg" alt="Architecture: clients, Caddy, UI, gateway with modules, PostgreSQL, MQTT bus, ML, depth camera and updater" width="100%">
 </div>
 
 Built with C# on .NET 10, ONNX Runtime (YuNet face detector, SFace embeddings), PostgreSQL, Mosquitto, Caddy and Docker Compose. The desktop window uses Photino.NET.
@@ -104,11 +109,10 @@ Prototype: project scaffold plus a recognition spike in `ml/inference` that work
 - [Quick setup](docs/quicksetup.md): Linux, Raspberry Pi OS, Windows
 - [Reference](docs/reference.md): config, API, updates, repository layout
 - [Architecture](docs/architecture/c2-container.md): C1 to C3 diagrams
-- [Privacy](docs/01-privacy/consent.md): consent text and measures
 - [All docs](docs/index.md)
 
-## License
+---
 
-PolyForm Noncommercial 1.0.0 (`LICENSE`). Every source file carries a header with the GitHub name of its author. The license does not replace the consent of the people whose data is processed.
+<sub>Made by ORCA, the Open Robotics Club Ansbach. Questions or ideas: <a href="https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/issues">open an issue</a>.</sub>
 
 <p align="right"><img src="docs/assets/brand/orca-wordmark-50.png" alt="ORCA" width="120"></p>
