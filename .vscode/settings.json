@@ -1,0 +1,4 @@
+{
+  "dotnet.defaultSolution": "ORCA.slnx",
+  "dotnet.dotnetPath": "${userHome}/.dotnet"
+}
