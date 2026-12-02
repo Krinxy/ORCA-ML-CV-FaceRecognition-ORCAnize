@@ -2,8 +2,6 @@
 
 <img src="docs/assets/diagrams/banner.svg" alt="ORCA, Open Robotics Club Ansbach: your weekly round, organized" width="100%">
 
-# ORCAnize
-
 **Run your club's weekly round: dates, sign-up, and check-in at the door by camera.**
 
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-1195A4?style=flat-square&labelColor=0B1A2E)](LICENSE)
