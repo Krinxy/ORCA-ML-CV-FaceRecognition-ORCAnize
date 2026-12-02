@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "recognition_feedback",
+  "type": "object",
+  "required": [
+    "eventId",
+    "answer"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string"
+    },
+    "answer": {
+      "enum": [
+        "confirmed",
+        "rejected",
+        "not_enrolled"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

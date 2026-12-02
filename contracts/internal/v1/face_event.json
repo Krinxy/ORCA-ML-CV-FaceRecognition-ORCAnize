@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "face_event",
+  "type": "object",
+  "required": [
+    "eventId",
+    "pseudonym",
+    "similarity",
+    "capturedAt"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string"
+    },
+    "pseudonym": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "null = unknown person"
+    },
+    "similarity": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "camera": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

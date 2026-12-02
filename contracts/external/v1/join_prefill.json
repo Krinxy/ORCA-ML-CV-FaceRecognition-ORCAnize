@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "join_prefill",
+  "type": "object",
+  "required": [
+    "expiresAt",
+    "fields"
+  ],
+  "properties": {
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "language": {
+      "type": "string",
+      "description": "from Accept-Language, only a suggestion"
+    },
+    "meetingDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "requiresMeetingCode": {
+      "type": "boolean"
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}
