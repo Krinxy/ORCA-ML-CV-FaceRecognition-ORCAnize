@@ -16,5 +16,5 @@
 // Shows the running version and, read-only, whether a newer one exists. Applying an update is done by the updater on the Pi.
 fetch('api/version').then(r => r.json()).then(v => {
   const f = document.getElementById('ver')
-  if (f) f.textContent = v.available ? `Version ${v.current}, Update verfügbar: ${v.latest}` : `Version ${v.current}`
+  if (f) f.textContent = v.available ? `Version ${v.current}, update available: ${v.latest}` : `Version ${v.current}`
 }).catch(() => {})

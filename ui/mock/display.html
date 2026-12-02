@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,25 +8,25 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="display">
-<a class="skip" href="#main">Zum Inhalt springen</a>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a href="index.html" aria-label="ORCA Startseite"><img src="brand/orca-signet-light.png" width="32" height="32" alt=""></a>
-<nav aria-label="Hauptmenü"><a href="checkin.html">Check-in</a><a href="termine.html">Termine</a><a href="display.html" aria-current="page">Display</a><a href="ranking.html">Ranking</a><a href="dashboard.html">Dashboard</a></nav>
-<span class="mock">Mock, erfundene Daten</span>
+<a href="index.html" aria-label="ORCA home"><img src="brand/orca-signet-light.png" width="32" height="32" alt=""></a>
+<nav aria-label="Main menu"><a href="checkin.html">Check-in</a><a href="termine.html">Dates</a><a href="display.html" aria-current="page">Display</a><a href="ranking.html">Ranking</a><a href="dashboard.html">Dashboard</a></nav>
+<span class="mock">Mock, invented data</span>
 </div></header>
 <main id="main" class="wrap">
 <div class="eye" aria-hidden="true"></div>
 <section id="known" class="card">
-<h1>Hallo <span id="n">a3f9</span>, bist du das?</h1>
-<div class="actions"><button onclick="show('Danke, bestätigt')">Ja</button><button class="ghost" onclick="show('Danke, notiert: falsch')">Nein</button><button class="ghost" onclick="show('Danke, du bist noch nicht eingetragen')">Noch nicht eingetragen</button></div>
+<h1>Hi <span id="n">a3f9</span>, is that you?</h1>
+<div class="actions"><button onclick="show('Thanks, confirmed')">Yes</button><button class="ghost" onclick="show('Thanks, noted: wrong')">No</button><button class="ghost" onclick="show('Thanks, you are not registered yet')">Not registered</button></div>
 </section>
 <section id="unknown" class="card" hidden>
-<h1>Neu hier?</h1>
-<div class="qr" role="img" aria-label="QR-Platzhalter"></div>
-<p>Scanne den Code, der Link gilt 15 Minuten.</p>
+<h1>New here?</h1>
+<div class="qr" role="img" aria-label="QR placeholder"></div>
+<p>Scan the code. The link works for 15 minutes.</p>
 </section>
 <h2 id="msg" aria-live="polite"></h2>
-<p><button class="ghost" onclick="toggle()">Mock: bekannt / unbekannt</button></p>
+<p><button class="ghost" onclick="toggle()">Mock: known / unknown</button></p>
 </main>
 <footer class="foot"><div class="wrap"><span id="ver"></span><img class="wm" src="brand/orca-wordmark-light.png" srcset="brand/orca-wordmark-light.png 1x, brand/orca-wordmark-light@2x.png 2x" width="96" height="27" alt="ORCA"></div></footer>
 <script>function show(t){document.getElementById('msg').textContent=t}function toggle(){for(const id of['known','unknown']){const e=document.getElementById(id);e.hidden=!e.hidden}}</script>

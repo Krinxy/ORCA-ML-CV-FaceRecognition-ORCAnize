@@ -1,36 +1,36 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Registrierung</title>
+<title>Sign-up</title>
 <link rel="icon" type="image/png" href="brand/favicon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#main">Zum Inhalt springen</a>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a href="index.html" aria-label="ORCA Startseite"><img src="brand/orca-signet-light.png" width="32" height="32" alt=""></a>
-<nav aria-label="Hauptmenü"><a href="checkin.html">Check-in</a><a href="termine.html">Termine</a><a href="display.html">Display</a><a href="ranking.html">Ranking</a><a href="dashboard.html">Dashboard</a></nav>
-<span class="mock">Mock, erfundene Daten</span>
+<a href="index.html" aria-label="ORCA home"><img src="brand/orca-signet-light.png" width="32" height="32" alt=""></a>
+<nav aria-label="Main menu"><a href="checkin.html">Check-in</a><a href="termine.html">Dates</a><a href="display.html">Display</a><a href="ranking.html">Ranking</a><a href="dashboard.html">Dashboard</a></nav>
+<span class="mock">Mock, invented data</span>
 </div></header>
 <main id="main" class="wrap">
-<h1>Willkommen im Pod</h1>
-<p class="lede">Dieser Link gilt noch <b id="t" role="timer">15:00</b> Minuten und nur für dich.</p>
-<form class="card form" onsubmit="alert('MOCK: Registrierung gesendet');return false">
-<label for="alias">Pseudonym<small>Kein Klarname.</small></label>
+<h1>Welcome to the pod</h1>
+<p class="lede">This link works for <b id="t" role="timer">15:00</b> more minutes and only for you.</p>
+<form class="card form" onsubmit="alert('MOCK: sign-up sent');return false">
+<label for="alias">Pseudonym<small>No real name.</small></label>
 <input id="alias" required maxlength="30" autocomplete="off">
-<label for="grp">Kursgruppe</label>
+<label for="grp">Course group</label>
 <select id="grp"><option>KIK</option><option>AKI</option><option>APR</option><option>AWM</option><option>WIN</option></select>
-<label for="lang">Sprache</label>
+<label for="lang">Language</label>
 <select id="lang"><option>de</option><option>en</option><option>zh</option></select>
-<label for="code">Tagescode vom Moderator</label>
+<label for="code">Daily code from the moderator</label>
 <input id="code" required inputmode="numeric" maxlength="6" autocomplete="off">
-<fieldset><legend class="label">Einwilligung</legend>
-<label class="chk"><input type="checkbox" required>Ich willige in die Gesichtserkennung für den Check-in ein.</label>
-<label class="chk"><input type="checkbox">Mein Pseudonym darf in der Rangliste erscheinen.</label>
+<fieldset><legend class="label">Consent</legend>
+<label class="chk"><input type="checkbox" required>I consent to face recognition for check-in.</label>
+<label class="chk"><input type="checkbox">My pseudonym may appear on the leaderboard.</label>
 </fieldset>
-<button class="full">Jetzt registrieren</button>
+<button class="full">Sign up now</button>
 </form>
 </main>
 <footer class="foot"><div class="wrap"><span id="ver"></span><img class="wm" src="brand/orca-wordmark.png" srcset="brand/orca-wordmark.png 1x, brand/orca-wordmark@2x.png 2x" width="96" height="27" alt="ORCA"></div></footer>
