@@ -10,7 +10,11 @@ COPY ui/web/ ./
 RUN npm run lint && npm test -- --run && npm run build
 
 # 2. Runtime image, non-root, port 3000.
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31-alpine3.24 AS runtime
+# Patch the Alpine packages that have a fixed version (Trivy gate), then drop back to the non-root user.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY ui/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 3000
