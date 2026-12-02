@@ -13,19 +13,17 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
+import { asset } from '../asset'
+
 interface Props {
   size?: number
   className?: string
 }
 
-/** Roboter-Auge: three circles. Iris 46 percent and pupil 13 percent of the diameter. Placed so it can be cropped by its parent. */
-export function EyeMotif({ size = 560, className }: Props) {
-  const r = size / 2
-  return (
-    <svg className={className} width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" focusable="false">
-      <circle cx={r} cy={r} r={r} fill="var(--navy-2)" />
-      <circle cx={r} cy={r} r={size * 0.23} fill="var(--navy)" />
-      <circle cx={r} cy={r} r={size * 0.065} fill="var(--petrol)" />
-    </svg>
-  )
+/**
+ * The real ORCA signet (the O with its notch and petrol pupil), tone on tone: navy hell on navy.
+ * Square, never distorted, cropped by its parent.
+ */
+export function SignetMotif({ size = 640, className }: Props) {
+  return <img className={className} src={asset('brand/orca-signet-tone.png')} width={size} height={size} alt="" aria-hidden="true" />
 }

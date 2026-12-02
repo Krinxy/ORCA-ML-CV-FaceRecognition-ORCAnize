@@ -15,12 +15,16 @@
 // =============================================================================
 import { useEffect, useState } from 'react'
 
-export const ROUTE_IDS = ['home', 'checkin', 'dates', 'ranking', 'dashboard'] as const
+export const ROUTE_IDS = ['home', 'checkin', 'dates', 'dashboard'] as const
 export type RouteId = (typeof ROUTE_IDS)[number]
 
-/** "#/checkin" gives "checkin". Anything unknown falls back to home. Hashes without a slash (anchors) are ignored. */
+/**
+ * "#/checkin" gives "checkin". "#/ranking" is an alias for the Dates page.
+ * Unknown routes fall back to home, anchors without a slash are ignored.
+ */
 export function parseHash(hash: string): RouteId {
   const id = hash.startsWith('#/') ? hash.slice(2).split(/[/?]/)[0] : ''
+  if (id === 'ranking') return 'dates'
   return (ROUTE_IDS as readonly string[]).includes(id ?? '') ? (id as RouteId) : 'home'
 }
 

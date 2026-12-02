@@ -14,21 +14,21 @@
 // Last modified:  2026-12-02
 // =============================================================================
 import { Sheet } from '../components/Sheet'
-import type { Person } from '../mock/types'
 import { CreateForm, type NewMember } from './CreateForm'
 import { QrPlaceholder } from './QrPlaceholder'
 
 interface Props {
-  people: Person[]
+  isTaken: (nickname: string) => boolean
+  suggest: (nickname: string) => string
   onCreate: (member: NewMember) => void
   onClose: () => void
 }
 
-export function UnknownSheet({ people, onCreate, onClose }: Props) {
+export function UnknownSheet({ isTaken, suggest, onCreate, onClose }: Props) {
   return (
     <Sheet title="New here? Pick your nickname" onClose={onClose} wide>
       <div className="unknown">
-        <CreateForm idPrefix="u" people={people} onSubmit={onCreate} />
+        <CreateForm idPrefix="u" isTaken={isTaken} suggest={suggest} onSubmit={onCreate} />
         <QrPlaceholder />
       </div>
     </Sheet>

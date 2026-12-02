@@ -19,14 +19,17 @@ interface Props {
   id: string
   label: string
   hint?: string
+  wide?: boolean
   error?: string
+  /** Something to do about the error, for example a suggestion button. */
+  action?: ReactNode
   children: ReactNode
 }
 
 /** Visible label, helper text and the error next to the field. The input wires itself up with describedBy(). */
-export function Field({ id, label, hint, error, children }: Props) {
+export function Field({ id, label, hint, wide, error, action, children }: Props) {
   return (
-    <div className={`field${error ? ' field--bad' : ''}`}>
+    <div className={`field${error ? ' field--bad' : ''}${wide ? ' field--wide' : ''}`}>
       <label htmlFor={id}>{label}</label>
       {children}
       {hint && !error && (
@@ -35,9 +38,12 @@ export function Field({ id, label, hint, error, children }: Props) {
         </p>
       )}
       {error && (
-        <p id={`${id}-err`} className="field__err">
-          {error}
-        </p>
+        <div className="field__row">
+          <p id={`${id}-err`} className="field__err">
+            {error}
+          </p>
+          {action}
+        </div>
       )}
     </div>
   )

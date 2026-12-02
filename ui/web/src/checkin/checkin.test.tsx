@@ -17,8 +17,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
-import { validate } from './CreateForm'
-import { PEOPLE } from '../mock/data'
+import { TAKEN_TEXT, validate } from './CreateForm'
 
 const user = () => userEvent.setup()
 
@@ -31,13 +30,22 @@ const known = () => screen.getByRole('button', { name: /a3f9, 9\d percent match/
 const unknown = () => screen.getByRole('button', { name: /Unknown face/ })
 
 describe('stage', () => {
-  it('shows simulated detections with pseudonym, similarity and an unknown face', () => {
+  it('shows simulated detections with nickname, similarity and an unknown face', () => {
     render(<App />)
     expect(known()).toHaveTextContent(/a3f9/)
     expect(known()).toHaveTextContent(/9\d % match/)
     expect(unknown()).toHaveTextContent('Unknown')
     expect(screen.getByText('No image is stored. Unknown faces are discarded.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Manual check-in' })).toBeInTheDocument()
+  })
+
+  it('shows only an anonymous count, never a list of people at the door', () => {
+    render(<App />)
+    expect(screen.getByText(/Checked in today:/)).toHaveTextContent('Checked in today: 5')
+    expect(screen.queryByRole('button', { name: 'Recent' })).toBeNull()
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(screen.queryByText(/Recent check-ins/)).toBeNull()
+    expect(screen.queryByText(/Mock log/)).toBeNull()
   })
 
   it('moves to the next simulated scene over time', () => {
@@ -50,8 +58,42 @@ describe('stage', () => {
   })
 })
 
+describe('meeting days', () => {
+  it('is closed without a meeting: clear state, next date, link to dates, no boxes', async () => {
+    const u = user()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Mock: meeting day' }))
+    expect(screen.getByRole('button', { name: 'Mock: meeting day' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('heading', { name: 'Check-in opens on meeting days' })).toBeInTheDocument()
+    expect(screen.getByText('Next date: Thu, 12 March, 6 pm')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See dates' })).toHaveAttribute('href', '#/dates')
+    expect(screen.queryByRole('button', { name: /Unknown face/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Manual check-in' })).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Mock: meeting day' }))
+    expect(screen.queryByRole('heading', { name: 'Check-in opens on meeting days' })).toBeNull()
+    expect(unknown()).toBeInTheDocument()
+  })
+})
+
+describe('network view', () => {
+  it('switches between Camera and Network with a segmented tab control', async () => {
+    const u = user()
+    render(<App />)
+    const tabs = screen.getByRole('tablist', { name: 'View' })
+    expect(within(tabs).getByRole('tab', { name: 'Camera' })).toHaveAttribute('aria-selected', 'true')
+    await u.click(within(tabs).getByRole('tab', { name: 'Network' }))
+    expect(screen.getByRole('heading', { name: 'Recognition pipeline (schematic)' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start camera' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Unknown face/ })).toBeNull()
+    expect(screen.getByText(/Checked in today/)).toBeInTheDocument()
+    await u.keyboard('{ArrowLeft}')
+    expect(within(tabs).getByRole('tab', { name: 'Camera' })).toHaveAttribute('aria-selected', 'true')
+    expect(unknown()).toBeInTheDocument()
+  })
+})
+
 describe('known face: "Is that you?"', () => {
-  it('confirms with Yes, checks the person in and records feedback', async () => {
+  it('confirms with Yes, counts the check-in and records feedback', async () => {
     const u = user()
     render(<App />)
     await u.click(known())
@@ -60,11 +102,19 @@ describe('known face: "Is that you?"', () => {
     expect(within(dialog).getByRole('button', { name: 'Not registered yet' })).toBeInTheDocument()
     await u.click(within(dialog).getByRole('button', { name: 'Yes' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent('Thanks, a3f9 is checked in.')
-    await u.click(screen.getByRole('button', { name: 'Recent' }))
-    const recent = screen.getByRole('dialog', { name: 'Recent check-ins' })
-    expect(within(recent).getByText('a3f9')).toBeInTheDocument()
-    expect(within(recent).getByText('Mock log (2)')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('You are checked in, a3f9.')
+    expect(screen.getByText(/Checked in today:/)).toHaveTextContent('Checked in today: 6')
+  })
+
+  it('blocks a second check-in the same day with a friendly message', async () => {
+    const u = user()
+    render(<App />)
+    await u.click(known())
+    await u.click(screen.getByRole('button', { name: 'Yes' }))
+    await u.click(known())
+    await u.click(screen.getByRole('button', { name: 'Yes' }))
+    expect(screen.getByRole('status')).toHaveTextContent('a3f9, you are already checked in today. See you at the next meeting.')
+    expect(screen.getByText(/Checked in today:/)).toHaveTextContent('Checked in today: 6')
   })
 
   it('records No and "Not registered yet" without checking in', async () => {
@@ -76,11 +126,10 @@ describe('known face: "Is that you?"', () => {
     await u.click(known())
     await u.click(screen.getByRole('button', { name: 'Not registered yet' }))
     expect(screen.getByRole('status')).toHaveTextContent('Ask a moderator')
-    await u.click(screen.getByRole('button', { name: 'Recent' }))
-    expect(within(screen.getByRole('dialog')).queryByText('a3f9')).toBeNull()
+    expect(screen.getByText(/Checked in today:/)).toHaveTextContent('Checked in today: 5')
   })
 
-  it('pauses the simulation while the sheet is open, closes on Escape and returns focus', async () => {
+  it('closes on Escape and returns focus', async () => {
     const u = user()
     render(<App />)
     known().focus()
@@ -121,25 +170,33 @@ describe('unknown face: "New here?"', () => {
     const dialog = screen.getByRole('dialog', { name: 'New here? Pick your nickname' })
     expect(within(dialog).getByRole('img', { name: 'QR code placeholder' })).toBeInTheDocument()
     expect(within(dialog).getByText('or scan the code, link valid 15 minutes')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Only people at the meeting know it/)).toBeInTheDocument()
     await u.click(within(dialog).getByRole('button', { name: 'Create nickname' }))
     expect(within(dialog).getByText('Use 3 to 12 lowercase letters or digits.')).toBeInTheDocument()
     expect(within(dialog).getByText('Choose your course group.')).toBeInTheDocument()
-    expect(within(dialog).getByText('Enter the 4-digit code from a moderator.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Enter the 6-character code word from the meeting.')).toBeInTheDocument()
     expect(within(dialog).getByText('Consent is required to join.')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Your nickname')).toHaveAttribute('aria-invalid', 'true')
     expect(within(dialog).getByLabelText('Your nickname')).toHaveFocus()
   })
 
-  it('rejects a taken pseudonym', async () => {
+  it('checks the nickname while typing and suggests a free one', async () => {
     const u = user()
     render(<App />)
     await u.click(unknown())
-    await u.type(screen.getByLabelText('Your nickname'), 'A3F9')
-    await u.click(screen.getByRole('button', { name: 'Create nickname' }))
-    expect(screen.getByText('This nickname is taken. Pick another one.')).toBeInTheDocument()
+    const field = screen.getByLabelText('Your nickname')
+    await u.type(field, 'A3F9')
+    expect(screen.getByText('That nickname is taken. Pick another.')).toBeInTheDocument()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    await u.click(screen.getByRole('button', { name: 'Try a3f92' }))
+    expect(field).toHaveValue('a3f92')
+    expect(screen.queryByText('That nickname is taken. Pick another.')).toBeNull()
+    await u.clear(field)
+    await u.type(field, 'pixel')
+    expect(screen.getByText('That nickname is taken. Pick another.')).toBeInTheDocument()
   })
 
-  it('creates a pseudonym, checks the new member in and offers ranking opt-in', async () => {
+  it('creates a nickname, checks the new member in and offers ranking opt-in', async () => {
     const u = user()
     render(<App />)
     await u.click(unknown())
@@ -147,24 +204,24 @@ describe('unknown face: "New here?"', () => {
     await u.type(within(dialog).getByLabelText('Your nickname'), 'neo7')
     await u.selectOptions(within(dialog).getByLabelText('Course group'), 'KIK')
     await u.click(within(dialog).getByLabelText('zh'))
-    await u.type(within(dialog).getByLabelText('Daily code'), '12ab34')
-    expect(within(dialog).getByLabelText('Daily code')).toHaveValue('1234')
+    await u.type(within(dialog).getByLabelText('Meeting code word'), 'ab-12cd34')
+    expect(within(dialog).getByLabelText('Meeting code word')).toHaveValue('ab12cd')
     await u.click(within(dialog).getByLabelText(/I agree that ORCA stores/))
     await u.click(within(dialog).getByLabelText(/Show my nickname in the ranking/))
     await u.click(within(dialog).getByRole('button', { name: 'Create nickname' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('status')).toHaveTextContent('Welcome, neo7. You are checked in.')
-    await u.click(screen.getByRole('button', { name: 'Recent' }))
-    expect(within(screen.getByRole('dialog')).getByText('neo7')).toBeInTheDocument()
+    expect(screen.getByText(/Checked in today:/)).toHaveTextContent('Checked in today: 6')
   })
 
-  it('validate() accepts a complete form', () => {
-    expect(validate({ pseudonym: 'fresh', group: 'WIN', code: '0000', consent: true }, PEOPLE)).toEqual({})
+  it('validate() accepts a complete form and rejects taken nicknames', () => {
+    expect(validate({ pseudonym: 'fresh', group: 'WIN', code: 'abc123', consent: true }, () => false)).toEqual({})
+    expect(validate({ pseudonym: 'a3f9', group: 'WIN', code: 'abc123', consent: true }, (n) => n === 'a3f9').pseudonym).toBe(TAKEN_TEXT)
   })
 })
 
 describe('manual check-in (+)', () => {
-  it('searches the pseudonym list, selects and confirms', async () => {
+  it('searches the nickname list, selects and confirms, without showing who is checked in', async () => {
     const u = user()
     render(<App />)
     await u.click(screen.getByRole('button', { name: 'Manual check-in' }))
@@ -174,12 +231,13 @@ describe('manual check-in (+)', () => {
     expect(within(dialog).getByText('Members')).toBeInTheDocument()
     expect(within(dialog).getByText('Guests')).toBeInTheDocument()
     expect(within(dialog).getByText('External')).toBeInTheDocument()
+    expect(within(dialog).queryByText('Checked in')).toBeNull()
     await u.type(within(dialog).getByRole('searchbox', { name: 'Search nickname' }), 'x')
     expect(within(dialog).queryByText('a3f9')).toBeNull()
     await u.click(within(dialog).getByRole('radio', { name: 'x8v2' }))
     expect(confirm).toBeEnabled()
     await u.click(confirm)
-    expect(screen.getByRole('status')).toHaveTextContent('x8v2 checked in.')
+    expect(screen.getByRole('status')).toHaveTextContent('x8v2 is checked in.')
   })
 
   it('says so when nothing matches and when someone is already checked in', async () => {
@@ -191,21 +249,20 @@ describe('manual check-in (+)', () => {
     await u.clear(screen.getByRole('searchbox'))
     await u.click(screen.getByRole('radio', { name: /k7m2/ }))
     await u.click(screen.getByRole('button', { name: 'Check in' }))
-    expect(screen.getByRole('status')).toHaveTextContent('k7m2 is already checked in.')
+    expect(screen.getByRole('status')).toHaveTextContent('k7m2 is already checked in today.')
   })
 
   it('switches tabs with the arrow keys and creates a member in the New tab', async () => {
     const u = user()
     render(<App />)
     await u.click(screen.getByRole('button', { name: 'Manual check-in' }))
-    const first = screen.getByRole('tab', { name: 'Nickname' })
-    first.focus()
+    screen.getByRole('tab', { name: 'Nickname' }).focus()
     await u.keyboard('{ArrowRight}')
     expect(screen.getByRole('tab', { name: 'New' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tabpanel')).toBeInTheDocument()
     await u.type(screen.getByLabelText('Your nickname'), 'robo9')
     await u.selectOptions(screen.getByLabelText('Course group'), 'APR')
-    await u.type(screen.getByLabelText('Daily code'), '4711')
+    await u.type(screen.getByLabelText('Meeting code word'), 'zx81qw')
     await u.click(screen.getByLabelText(/I agree that ORCA stores/))
     await u.click(screen.getByRole('button', { name: 'Create nickname' }))
     expect(screen.getByRole('status')).toHaveTextContent('Welcome, robo9')
@@ -244,27 +301,6 @@ describe('camera', () => {
     render(<App />)
     await u.click(screen.getByRole('button', { name: 'Start camera' }))
     expect(screen.getByText(/Camera not available/)).toBeInTheDocument()
-  })
-})
-
-describe('wide screens', () => {
-  beforeEach(() => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
-    }))
-  })
-
-  it('shows the recent check-ins as a slim panel that can be hidden, grouped by role', async () => {
-    const u = user()
-    render(<App />)
-    const panel = screen.getByRole('complementary', { name: 'Recent check-ins' })
-    expect(within(panel).getByRole('region', { name: 'Members, 3' })).toBeInTheDocument()
-    expect(within(panel).getByRole('region', { name: 'Guests, 1' })).toBeInTheDocument()
-    expect(within(panel).getByRole('region', { name: 'External, 1' })).toBeInTheDocument()
-    await u.click(screen.getByRole('button', { name: 'Hide recent check-ins' }))
-    expect(screen.queryByRole('complementary')).toBeNull()
-    await u.click(screen.getByRole('button', { name: 'Recent' }))
-    expect(screen.getByRole('complementary')).toBeInTheDocument()
   })
 })
 

@@ -14,7 +14,7 @@
 // Last modified:  2026-12-02
 // =============================================================================
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { useWidth } from '../hooks'
+import { useBox } from '../hooks'
 
 export interface DataTable {
   head: string[]
@@ -44,7 +44,8 @@ interface Props {
   subtitle?: string
   /** Text alternative for assistive technology, also the SVG <desc>. */
   summary: string
-  height: number
+  /** Pixels, or 'fill' to use all the height the card leaves over (equal-height dashboard cards). */
+  height: number | 'fill'
   tone?: 'light' | 'dark'
   table?: DataTable
   /** Fixed drawing width. Without it the chart fills its card. */
@@ -57,11 +58,13 @@ interface Props {
 /** Card, accessible SVG (<title>, <desc>), pointer and keyboard tooltip, and a data table as a non-visual fallback. */
 export function ChartFrame({ title, subtitle, summary, height, tone = 'light', table, fixedWidth, aside, interactive, children }: Props) {
   const id = useId()
-  const [ref, measured] = useWidth<HTMLDivElement>()
+  const [ref, box] = useBox<HTMLDivElement>()
+  const fill = height === 'fill'
   const plotRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<number | null>(null)
-  const width = fixedWidth ?? measured
-  const tip = interactive && active !== null ? interactive.tip(active, width, height) : null
+  const width = fixedWidth ?? box.w
+  const h = fill ? box.h : height
+  const tip = interactive && active !== null ? interactive.tip(active, width, h) : null
 
   const point = (e: PointerEvent) => {
     if (!interactive) return
@@ -89,15 +92,15 @@ export function ChartFrame({ title, subtitle, summary, height, tone = 'light', t
   const spoken = tip ? `${tip.title}: ${tip.rows.map((r) => `${r.value} ${r.label}`).join(', ')}` : undefined
 
   const svg = (
-    <svg role="img" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`} width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+    <svg role="img" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`} width={width} height={h} viewBox={`0 0 ${width} ${h}`}>
       <title id={`${id}-t`}>{title}</title>
       <desc id={`${id}-d`}>{summary}</desc>
-      {children(width, height, active)}
+      {children(width, h, active)}
     </svg>
   )
 
   return (
-    <section className={`chart chart--${tone}${tone === 'dark' ? ' card--navy' : ''}`} aria-labelledby={`${id}-h`}>
+    <section className={`chart chart--${tone}${tone === 'dark' ? ' card--navy' : ''}${fill ? ' chart--fill' : ''}`} aria-labelledby={`${id}-h`}>
       <h3 id={`${id}-h`} className="chart__title">
         {title}
       </h3>

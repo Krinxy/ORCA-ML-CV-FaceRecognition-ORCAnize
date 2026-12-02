@@ -14,42 +14,47 @@
 // Last modified:  2026-12-02
 // =============================================================================
 import { useEffect, useRef, useState } from 'react'
-import { ShieldCheck, X } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
+import { Button } from '../components/Button'
 import { Footer } from '../components/Footer'
-import { Sheet } from '../components/Sheet'
-import { useCamera, useFullscreen, useMediaQuery } from '../hooks'
+import { useCamera, useFullscreen } from '../hooks'
 import { useDetections, type Detection } from '../mock/engine'
-import { useMockLog, type Answer } from '../mock/log'
+import { suggestNickname, isTaken, type Answer } from '../mock/log'
+import { isMeetingDay, nextMeeting, today } from '../mock/meetings'
+import { useMock } from '../mock/store'
 import type { Person } from '../mock/types'
+import { NetworkView } from '../network/NetworkView'
 import { CameraStage } from './CameraStage'
+import { ClosedCard } from './ClosedCard'
 import type { NewMember } from './CreateForm'
 import { KnownSheet } from './KnownSheet'
 import { ManualDialog } from './ManualDialog'
-import { RecentList } from './RecentList'
-import { StageActions } from './StageActions'
+import { StageBar, type Mode } from './StageBar'
 import { UnknownSheet } from './UnknownSheet'
 
-type Open = { type: 'known'; detection: Detection } | { type: 'unknown' } | { type: 'manual' } | { type: 'recent' } | null
+type Open = { type: 'known'; detection: Detection } | { type: 'unknown' } | { type: 'manual' } | null
 
 const ANSWER_TEXT: Record<Answer, (p: string) => string> = {
-  yes: (p) => `Thanks, ${p} is checked in.`,
+  yes: (p) => `You are checked in, ${p}.`,
   no: (p) => `Thanks, noted: this is not ${p}.`,
   unregistered: () => 'Thanks, noted. Ask a moderator to register you.',
 }
 
 export function CheckinPage() {
   const [open, setOpen] = useState<Open>(null)
+  const [mode, setMode] = useState<Mode>('camera')
+  const [meetingDay, setMeetingDay] = useState(true)
   const [status, setStatus] = useState('')
-  const [panel, setPanel] = useState<boolean | null>(null)
-  const wide = useMediaQuery('(min-width: 1000px)')
-  const { detections } = useDetections(open !== null)
+  const iso = today(meetingDay)
+  const isOpen = isMeetingDay(iso)
   const camera = useCamera()
-  const { state, checkIn, feedback, create } = useMockLog()
+  const { state, checkIn, feedback, create } = useMock()
+  const { detections } = useDetections(open !== null || !isOpen || mode !== 'camera')
   const rootRef = useRef<HTMLDivElement>(null)
   const addRef = useRef<HTMLButtonElement>(null)
   const fullscreen = useFullscreen(rootRef)
-  const showPanel = wide && (panel ?? true)
-  const checkedIn = new Set(state.checkins.map((c) => c.pseudonym))
+  const taken = (nickname: string) => isTaken(state, nickname)
+  const suggest = (nickname: string) => suggestNickname(state, nickname)
 
   useEffect(() => {
     if (!status) return
@@ -63,17 +68,14 @@ export function CheckinPage() {
   const answer = (det: Detection, a: Answer) => {
     const pseudonym = det.pseudonym ?? ''
     feedback(pseudonym, a)
-    if (a === 'yes') checkIn({ pseudonym, role: roleOf(pseudonym) }, 'face')
-    setStatus(ANSWER_TEXT[a](pseudonym))
+    if (a === 'yes' && !checkIn({ pseudonym, role: roleOf(pseudonym) }, 'face')) {
+      setStatus(`${pseudonym}, you are already checked in today. See you at the next meeting.`)
+    } else setStatus(ANSWER_TEXT[a](pseudonym))
     close()
   }
 
   const manual = (person: Person) => {
-    if (checkedIn.has(person.pseudonym)) setStatus(`${person.pseudonym} is already checked in.`)
-    else {
-      checkIn(person, 'manual')
-      setStatus(`${person.pseudonym} checked in.`)
-    }
+    setStatus(checkIn(person, 'manual') ? `${person.pseudonym} is checked in.` : `${person.pseudonym} is already checked in today.`)
     close()
   }
 
@@ -86,40 +88,36 @@ export function CheckinPage() {
 
   return (
     <div className="checkin on-navy" ref={rootRef}>
-      <CameraStage camera={camera} detections={detections} status={status} addRef={addRef} onAdd={() => setOpen({ type: 'manual' })}
+      <CameraStage live={camera.state === 'live'} videoRef={camera.videoRef} active={mode === 'camera' && isOpen} detections={detections}
+        status={status} addRef={addRef} onAdd={() => setOpen({ type: 'manual' })}
         onPick={(d) => setOpen(d.kind === 'known' ? { type: 'known', detection: d } : { type: 'unknown' })}>
-        <StageActions recentOpen={showPanel} fullscreen={fullscreen}
-          onRecent={() => (wide ? setPanel(!showPanel) : setOpen({ type: 'recent' }))} />
-        {showPanel && (
-          <aside className="panel" aria-labelledby="recent-h">
-            <div className="panel__head">
-              <h2 id="recent-h">Recent check-ins</h2>
-              <button type="button" className="iconbtn" aria-label="Hide recent check-ins" onClick={() => setPanel(false)}>
-                <X size={22} strokeWidth={2} aria-hidden="true" />
-              </button>
-            </div>
-            <RecentList checkins={state.checkins} log={state.log} />
-          </aside>
+        <StageBar mode={mode} onMode={setMode} camera={camera} count={state.checkedIn.length} fullscreen={fullscreen} />
+        {mode === 'network' && (
+          <div className="stage__panel on-light">
+            <NetworkView />
+          </div>
         )}
+        {mode === 'camera' && !isOpen && <ClosedCard next={nextMeeting(iso)} />}
       </CameraStage>
-      <Footer dark overlay lead={
-        <span className="privacy">
-          <ShieldCheck size={20} strokeWidth={2} aria-hidden="true" />
-          No image is stored. Unknown faces are discarded.
-        </span>
-      } />
+      <Footer dark overlay
+        lead={
+          <span className="privacy">
+            <ShieldCheck size={20} strokeWidth={2} aria-hidden="true" />
+            No image is stored. Unknown faces are discarded.
+          </span>
+        }
+        extra={
+          <Button variant="chip" className="mockday" aria-pressed={meetingDay} onClick={() => setMeetingDay((v) => !v)}>
+            Mock: meeting day
+          </Button>
+        } />
       {open?.type === 'known' && (
         <KnownSheet pseudonym={open.detection.pseudonym ?? ''} similarity={open.detection.similarity}
           onAnswer={(a) => answer(open.detection, a)} onClose={close} />
       )}
-      {open?.type === 'unknown' && <UnknownSheet people={state.people} onCreate={created('face')} onClose={close} />}
+      {open?.type === 'unknown' && <UnknownSheet isTaken={taken} suggest={suggest} onCreate={created('face')} onClose={close} />}
       {open?.type === 'manual' && (
-        <ManualDialog people={state.people} checkedIn={checkedIn} onCheckIn={manual} onCreate={created('manual')} onClose={close} />
-      )}
-      {open?.type === 'recent' && (
-        <Sheet title="Recent check-ins" variant="drawer" onClose={close}>
-          <RecentList checkins={state.checkins} log={state.log} />
-        </Sheet>
+        <ManualDialog people={state.people} isTaken={taken} suggest={suggest} onCheckIn={manual} onCreate={created('manual')} onClose={close} />
       )}
     </div>
   )

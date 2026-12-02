@@ -25,7 +25,7 @@ interface Props {
   /** A candidate threshold. The label says whether it is decided. */
   marker?: { value: number; label: string }
   tone?: 'light' | 'dark'
-  height?: number
+  height?: number | 'fill'
 }
 
 const M = { l: 36, r: 12, t: 44, b: 30 }

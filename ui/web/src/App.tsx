@@ -16,6 +16,7 @@
 import { useRef, type MouseEvent } from 'react'
 import { Footer } from './components/Footer'
 import { TabBar } from './components/TabBar'
+import { MockProvider } from './mock/store'
 import { ROUTES } from './routes'
 import { useHashRoute } from './useHashRoute'
 
@@ -29,7 +30,8 @@ export function App() {
     mainRef.current?.focus()
   }
   return (
-    <div className={`app${route === 'checkin' ? ' app--kiosk' : ''}`}>
+    <MockProvider>
+    <div className={`app${route === 'checkin' ? ' app--kiosk' : ''}${route === 'dashboard' ? ' app--fit' : ''}`}>
       <a className="skip" href="#main" onClick={skip}>
         Skip to content
       </a>
@@ -39,5 +41,6 @@ export function App() {
       </main>
       {route !== 'checkin' && <Footer />}
     </div>
+    </MockProvider>
   )
 }

@@ -49,9 +49,13 @@
 .field--bad input, .field--bad select { border: 3px solid var(--petrol-dark); }
 .field__hint { font-size: 0.875rem; color: var(--grey-4); }
 .field__err { font-size: 0.875rem; font-weight: 700; color: var(--petrol-dark); }
+.field__row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; }
+.field__row .linklike { min-height: 36px; }
 .create { display: flex; flex-direction: column; gap: 1rem; }
+.create { container-type: inline-size; }
 .create__grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 560px) { .create__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 440px) { .create__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 600px) { .create__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .check { display: flex; align-items: flex-start; gap: 0.75rem; min-height: var(--touch); padding: 0.5rem 0; font-size: 0.9375rem; }
 .check input { flex: none; width: 24px; height: 24px; margin: 0.125rem 0 0; accent-color: var(--navy); }
 .choice .seg label { position: relative; display: block; }
@@ -85,3 +89,9 @@
 .qr { display: flex; flex-direction: column; gap: 0.75rem; align-self: start; }
 .qr svg { width: 100%; max-width: 14rem; border-radius: var(--r-ctl); border: 2px solid var(--line); }
 .qr p { font-size: 0.875rem; color: var(--grey-4); }
+
+.field--wide { grid-column: 1 / -1; }
+.linklike { align-self: flex-start; min-height: 44px; padding: 0 0.25rem; border: 0; background: transparent; color: var(--petrol-dark); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+.mrow__btn--two { padding: 0.25rem 0.75rem; }
+.mrow__btn--two .btn__label { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.mrow__btn--two small { font-size: 0.75rem; font-weight: 700; }

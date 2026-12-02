@@ -29,7 +29,7 @@ interface Props {
   tickFormat?: (v: number) => string
   tone?: 'light' | 'dark'
   valueHead?: string
-  height?: number
+  height?: number | 'fill'
 }
 
 const M = { l: 44, r: 28, t: 24, b: 30 }

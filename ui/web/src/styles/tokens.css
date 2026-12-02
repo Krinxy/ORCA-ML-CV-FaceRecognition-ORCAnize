@@ -32,6 +32,17 @@
   --wrap: 72rem;
 }
 
+.on-light {
+  --bg: var(--paper);
+  --ink: var(--navy);
+  --mute: var(--grey-4);
+  --surface: var(--grey-1);
+  --rule: var(--line);
+  --accent: var(--petrol-dark);
+  --trace: var(--petrol);
+  --focus: var(--petrol-dark);
+}
+
 .on-navy {
   --bg: var(--navy);
   --ink: var(--paper);

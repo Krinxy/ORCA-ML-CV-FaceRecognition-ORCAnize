@@ -1,0 +1,70 @@
+/* Network diagram: a reusable SVG framework. Flat colors from the ORCA palette, no shadows. */
+.netview { display: flex; flex-direction: column; gap: 0.5rem; }
+.netview__pick { display: flex; align-items: center; gap: 0.75rem; }
+.netview__pick label { font-size: 0.875rem; font-weight: 700; color: var(--grey-4); }
+.netview__pick select { min-height: var(--touch); padding: 0 0.875rem; border: 2px solid var(--grey-4); border-radius: var(--r-ctl); background: var(--paper); color: var(--navy); font-weight: 700; max-width: 100%; }
+.nd { margin: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.nd__bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.nd__bar h2 { font-size: 1.25rem; }
+@media (max-height: 560px) { .nd__bar p { display: none; } .nd__tools { margin-left: auto; } }
+.nd__bar p { max-width: 44rem; }
+.nd__tools { display: flex; align-items: center; gap: 0.5rem; }
+.nd__scroll { overflow-x: auto; border-radius: var(--r-card); background: var(--grey-1); padding: 0.5rem; }
+.nd__svg { display: block; width: 100%; height: auto; font-family: var(--font); }
+.nd__foot { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+@media (max-width: 800px) { .nd__foot { grid-template-columns: minmax(0, 1fr); } }
+.nd-detail { padding: 0.875rem 1.125rem; border-radius: var(--r-card); background: var(--navy); color: var(--paper); --mute: var(--grey-3); min-height: 6.5rem; }
+.nd-detail h3 { font-size: 1.0625rem; }
+.nd-detail p { max-width: none; font-size: 0.9375rem; }
+.nd-detail__tags { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.375rem 0; }
+.nd-detail .chip { background: var(--navy-2); color: var(--paper); }
+.nd-detail .chip--petrol { background: var(--petrol); color: var(--navy); }
+.nd-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.875rem; font-weight: 700; color: var(--navy); align-content: start; }
+.nd-legend li { display: flex; align-items: center; gap: 0.5rem; }
+.nd-sw { width: 18px; height: 14px; border-radius: 4px; border: 1.5px solid var(--navy); background: var(--grey-1); }
+.nd-sw--conv { background: var(--petrol); }
+.nd-sw--pool { background: var(--grey-3); }
+.nd-sw--flatten { background: var(--petrol-light); }
+.nd-sw--dense { background: var(--navy); border-radius: 50%; width: 14px; }
+.nd-sw--output { background: var(--petrol); border-radius: 50%; width: 14px; }
+.nd-sw--block { background: var(--navy); border-radius: 6px; }
+.nd-sw--schematic { background: transparent; border-style: dashed; }
+
+.nd-layer { cursor: pointer; outline: none; }
+.nd-layer:focus-visible .nd-halo { stroke-width: 3; }
+.nd-hit { fill: transparent; }
+.nd-halo { fill: none; stroke: var(--petrol-dark); stroke-width: 2; stroke-dasharray: 5 4; }
+.nd-dim { opacity: 0.38; }
+.nd-label { font-size: 13px; font-weight: 700; fill: var(--navy); }
+.nd-shape { font-size: 13px; font-weight: 700; fill: var(--navy); font-variant-numeric: tabular-nums; }
+.nd-sub { font-size: 12px; fill: var(--grey-4); }
+.nd-group path { fill: none; stroke: var(--grey-4); stroke-width: 1.5; }
+.nd-group text { font-size: 14px; font-weight: 700; fill: var(--navy); }
+
+.nd-glyph { --fill: var(--grey-1); --edge: var(--navy); }
+.nd-role--input { --fill: var(--paper); --edge: var(--grey-4); }
+.nd-role--conv { --fill: var(--petrol); }
+.nd-role--pool { --fill: var(--grey-3); }
+.nd-role--flatten { --fill: var(--petrol-light); }
+.nd-role--dense { --fill: var(--navy); }
+.nd-role--output { --fill: var(--petrol); }
+.nd-role--accent { --fill: var(--petrol); }
+.nd-role--muted { --fill: var(--paper); --edge: var(--grey-4); }
+.nd-face { fill: var(--fill); stroke: var(--edge); stroke-width: 1.25; }
+.nd-schematic .nd-face { stroke-dasharray: 4 3; stroke: var(--navy-2); }
+.nd-dots { font-size: 28px; font-weight: 800; fill: var(--navy); }
+.nd-sil { fill: var(--grey-3); }
+.nd-cell { stroke: var(--navy); stroke-width: 1; }
+.nd-node { fill: var(--fill); stroke: var(--navy); stroke-width: 1.25; }
+.nd-nodelabel { font-size: 13px; font-weight: 700; fill: var(--navy); }
+.nd-dot { fill: var(--navy); }
+.nd-blocktext { font-size: 14px; font-weight: 700; fill: var(--paper); }
+.nd-role--muted .nd-blocktext, .nd-role--accent .nd-blocktext, .nd-role--input .nd-blocktext { fill: var(--navy); }
+.nd-role--muted .nd-face { stroke-dasharray: 5 4; }
+
+.nd-edges line, .nd-edges path { stroke: var(--grey-4); stroke-width: 1; fill: none; }
+.nd-edge--dense line, .nd-edge--fan line { stroke: var(--grey-3); stroke-width: 0.9; }
+.nd-edge--flow line { stroke: var(--navy); stroke-width: 1.75; }
+.nd-edge .nd-arrow { fill: var(--navy); stroke: none; }
+.nd-kernel { fill: none; stroke: var(--navy); stroke-width: 1.25; }
+.nd-target { fill: var(--navy); stroke: none; }

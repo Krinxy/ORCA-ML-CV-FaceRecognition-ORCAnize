@@ -15,15 +15,17 @@
 // =============================================================================
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { dayOf, formatClock, formatDate, monthShort, percent, weekdayOf } from './format'
-import { describe as say, initialLog, logReducer, useMockLog, type LogEntry } from './log'
+import { dayOf, formatDate, isoWeek, monthShort, percent, weekdayOf } from './format'
+import { alreadySignedUp, describe as say, initialLog, isTaken, logReducer, suggestNickname, useMockLog, type LogEntry } from './log'
 
 describe('logReducer', () => {
-  it('adds a check-in once and ignores duplicates', () => {
+  it('counts a check-in once and blocks a second one the same day', () => {
     const base = initialLog()
-    const once = logReducer(base, { type: 'checkin', pseudonym: 'c4d2', role: 'member', via: 'manual', time: '6:30 pm' })
-    expect(once.checkins[0]).toMatchObject({ pseudonym: 'c4d2', via: 'manual' })
-    expect(logReducer(once, { type: 'checkin', pseudonym: 'c4d2', role: 'member', via: 'face', time: '6:31 pm' })).toBe(once)
+    expect(base.checkedIn).toHaveLength(5)
+    const once = logReducer(base, { type: 'checkin', pseudonym: 'c4d2', via: 'manual' })
+    expect(once.checkedIn).toHaveLength(6)
+    expect(logReducer(once, { type: 'checkin', pseudonym: 'c4d2', via: 'face' })).toBe(once)
+    expect(logReducer(base, { type: 'checkin', pseudonym: 'k7m2', via: 'face' })).toBe(base)
   })
 
   it('records feedback in the mock log', () => {
@@ -40,17 +42,49 @@ describe('logReducer', () => {
     expect(say({ kind: 'checkin', pseudonym: 'x', via: 'face' })).toBe('x checked in (face)')
     expect(say({ kind: 'feedback', pseudonym: 'x', answer: 'yes' })).toBe('x: confirmed')
     expect(say({ kind: 'feedback', pseudonym: 'x', answer: 'unregistered' })).toBe('x: not registered yet')
+    expect(say({ kind: 'signup', pseudonym: 'x', meetingId: 'm1' })).toBe('x signed up for m1')
+  })
+
+  it('reserves a free nickname when someone signs up, once per date', () => {
+    const base = initialLog()
+    expect(isTaken(base, 'fresh')).toBe(false)
+    const once = logReducer(base, { type: 'signup', meetingId: 'm1', pseudonym: 'fresh' })
+    expect(isTaken(once, 'fresh')).toBe(true)
+    expect(alreadySignedUp(once, 'm1', 'fresh')).toBe(true)
+    expect(logReducer(once, { type: 'signup', meetingId: 'm1', pseudonym: 'fresh' })).toBe(once)
+    const other = logReducer(once, { type: 'signup', meetingId: 'm2', pseudonym: 'fresh' })
+    expect(alreadySignedUp(other, 'm2', 'fresh')).toBe(true)
+    expect(logReducer(other, { type: 'cancel', meetingId: 'm2', pseudonym: 'fresh' }).signups.m2).toEqual([])
+  })
+
+  it('treats registered people, reserved seeds and sign-ups as taken and suggests a free one', () => {
+    const state = initialLog()
+    expect(isTaken(state, 'a3f9')).toBe(true)
+    expect(isTaken(state, 'pixel')).toBe(true)
+    expect(suggestNickname(state, 'a3f9')).toBe('a3f92')
+    const next = logReducer(state, { type: 'signup', meetingId: 'm1', pseudonym: 'a3f92' })
+    expect(suggestNickname(next, 'a3f9')).toBe('a3f93')
+  })
+
+  it('keeps a signing-up member as is, no new reservation', () => {
+    const state = logReducer(initialLog(), { type: 'signup', meetingId: 'm1', pseudonym: 'a3f9' })
+    expect(state.reserved).toEqual(initialLog().reserved)
   })
 })
 
 describe('useMockLog', () => {
   it('wires the actions to the reducer', () => {
     const { result } = renderHook(() => useMockLog())
-    act(() => result.current.checkIn({ pseudonym: 'z8r7', role: 'member' }, 'face'))
+    let ok = false
+    act(() => void (ok = result.current.checkIn({ pseudonym: 'z8r7', role: 'member' }, 'face')))
+    expect(ok).toBe(true)
+    expect(result.current.checkIn({ pseudonym: 'z8r7', role: 'member' }, 'face')).toBe(false)
     act(() => result.current.feedback('z8r7', 'yes'))
     act(() => result.current.create('fresh', false))
-    expect(result.current.state.checkins[0]?.pseudonym).toBe('z8r7')
-    expect(result.current.state.log).toHaveLength(3)
+    act(() => result.current.signUp('m1', 'zed'))
+    act(() => result.current.cancel('m1', 'zed'))
+    expect(result.current.state.checkedIn).toHaveLength(6)
+    expect(result.current.state.log).toHaveLength(4)
   })
 })
 
@@ -62,9 +96,16 @@ describe('format', () => {
     expect(weekdayOf('2026-03-12')).toBe('Thu')
   })
 
-  it('formats clock and percent', () => {
-    expect(formatClock(new Date(2026, 2, 12, 18, 5))).toBe('6:05 pm')
-    expect(formatClock(new Date(2026, 2, 12, 0, 0))).toBe('12:00 am')
+  it('knows the ISO calendar week (KW)', () => {
+    expect(isoWeek('2026-03-12')).toBe(11)
+    expect(isoWeek('2026-03-17')).toBe(12)
+    expect(isoWeek('2026-01-01')).toBe(1)
+    expect(isoWeek('2025-12-29')).toBe(1)
+    expect(isoWeek('2026-01-04')).toBe(1)
+    expect(isoWeek('2026-01-05')).toBe(2)
+  })
+
+  it('formats percent', () => {
     expect(percent(0.934)).toBe('93.4 %')
   })
 })

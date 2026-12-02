@@ -13,7 +13,7 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
-import { ChartColumn, CalendarDays, House, ScanFace, Trophy, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChartColumn, House, ScanFace, type LucideIcon } from 'lucide-react'
 import type { RouteId } from '../useHashRoute'
 import { asset } from '../asset'
 
@@ -27,7 +27,6 @@ export const TABS: Tab[] = [
   { id: 'home', label: 'Home', Icon: House },
   { id: 'checkin', label: 'Check-in', Icon: ScanFace },
   { id: 'dates', label: 'Dates', Icon: CalendarDays },
-  { id: 'ranking', label: 'Ranking', Icon: Trophy },
   { id: 'dashboard', label: 'Dashboard', Icon: ChartColumn },
 ]
 

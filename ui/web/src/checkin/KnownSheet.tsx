@@ -13,6 +13,7 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
+import { Button } from '../components/Button'
 import { Sheet } from '../components/Sheet'
 import type { Answer } from '../mock/log'
 
@@ -31,15 +32,15 @@ export function KnownSheet({ pseudonym, similarity, onAnswer, onClose }: Props) 
         the model.
       </p>
       <div className="answers">
-        <button type="button" className="btn btn--primary btn--big" onClick={() => onAnswer('yes')}>
+        <Button size="lg" onClick={() => onAnswer('yes')}>
           Yes
-        </button>
-        <button type="button" className="btn btn--ghost btn--big" onClick={() => onAnswer('no')}>
+        </Button>
+        <Button size="lg" variant="ghost" onClick={() => onAnswer('no')}>
           No
-        </button>
-        <button type="button" className="btn btn--ghost btn--big" onClick={() => onAnswer('unregistered')}>
+        </Button>
+        <Button size="lg" variant="ghost" onClick={() => onAnswer('unregistered')}>
           Not registered yet
-        </button>
+        </Button>
       </div>
     </Sheet>
   )

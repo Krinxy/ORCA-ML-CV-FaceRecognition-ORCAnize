@@ -18,10 +18,12 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import './styles/tokens.css'
 import './styles/base.css'
+import './styles/buttons.css'
 import './styles/shell.css'
 import './styles/pages.css'
 import './styles/checkin.css'
 import './styles/charts.css'
+import './styles/network.css'
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>

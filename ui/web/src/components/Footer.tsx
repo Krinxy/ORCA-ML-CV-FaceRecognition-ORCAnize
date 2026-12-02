@@ -22,9 +22,11 @@ interface Props {
   /** Floats over the bottom edge of a full-bleed screen instead of taking its own row. */
   overlay?: boolean
   lead?: ReactNode
+  /** Extra controls in front of the Mock data chip. */
+  extra?: ReactNode
 }
 
-export function Footer({ dark = false, overlay = false, lead }: Props) {
+export function Footer({ dark = false, overlay = false, lead, extra }: Props) {
   const version = useVersion()
   return (
     <footer className={`footer${dark ? ' on-navy' : ''}${overlay ? ' footer--overlay' : ''}`}>
@@ -34,6 +36,7 @@ export function Footer({ dark = false, overlay = false, lead }: Props) {
           {version && <span>Version {version.current}</span>}
           {version?.available && version.latest && <span className="chip chip--petrol">Update available: {version.latest}</span>}
         </span>
+        {extra}
         <span className="chip">Mock data</span>
         <img
           className="footer__mark"

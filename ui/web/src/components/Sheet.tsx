@@ -16,6 +16,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { Button } from './Button'
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
@@ -76,9 +77,7 @@ export function Sheet({ title, onClose, children, variant = 'sheet', wide = fals
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={`sheet${wide ? ' sheet--wide' : ''}`}>
         <div className="sheet__head">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="iconbtn" data-close onClick={onClose} aria-label="Close">
-            <X size={24} strokeWidth={2} aria-hidden="true" />
-          </button>
+          <Button variant="icon" icon={X} data-close onClick={onClose} aria-label="Close" />
         </div>
         <div className="sheet__body">{children}</div>
       </div>

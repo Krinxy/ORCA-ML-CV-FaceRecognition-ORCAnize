@@ -18,7 +18,6 @@ import { CheckinPage } from './checkin/CheckinPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DatesPage } from './pages/DatesPage'
 import { HomePage } from './pages/HomePage'
-import { RankingPage } from './pages/RankingPage'
 import type { RouteId } from './useHashRoute'
 
 /** Route registry: one entry per tab, no if-chains. */
@@ -26,6 +25,5 @@ export const ROUTES: Record<RouteId, ComponentType> = {
   home: HomePage,
   checkin: CheckinPage,
   dates: DatesPage,
-  ranking: RankingPage,
   dashboard: DashboardPage,
 }

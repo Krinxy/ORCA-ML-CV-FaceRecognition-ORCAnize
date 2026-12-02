@@ -15,33 +15,31 @@
 // =============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export function useMediaQuery(query: string): boolean {
-  const get = () => (typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false)
-  const [matches, setMatches] = useState(get)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia(query)
-    const on = () => setMatches(mq.matches)
-    on()
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [query])
-  return matches
-}
-
-/** Measures an element's width. Falls back to a fixed width where ResizeObserver is missing (tests, very old browsers). */
-export function useWidth<T extends HTMLElement>(fallback = 480) {
+/** Measures width and height of an element. Fixed fallback where ResizeObserver is missing (tests). */
+export function useBox<T extends HTMLElement>(fallbackW = 480, fallbackH = 200) {
   const ref = useRef<T>(null)
-  const [width, setWidth] = useState(fallback)
+  const [box, setBox] = useState({ w: fallbackW, h: fallbackH })
   useEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => setWidth(Math.max(120, Math.round(el.clientWidth)) || fallback))
+    const read = () =>
+      setBox({ w: Math.max(120, Math.round(el.clientWidth)) || fallbackW, h: Math.max(80, Math.round(el.clientHeight)) || fallbackH })
+    const ro = new ResizeObserver(read)
     ro.observe(el)
-    setWidth(Math.max(120, Math.round(el.clientWidth)) || fallback)
+    read()
     return () => ro.disconnect()
-  }, [fallback])
-  return [ref, width] as const
+  }, [fallbackW, fallbackH])
+  return [ref, box] as const
+}
+
+/** A clock that ticks, for countdowns such as the sign-up window. */
+export function useNow(intervalMs = 30000): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), intervalMs)
+    return () => clearInterval(t)
+  }, [intervalMs])
+  return now
 }
 
 export interface Version {

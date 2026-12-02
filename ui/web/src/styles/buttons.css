@@ -1,0 +1,55 @@
+/* Buttons. One recipe, six variants. Navy text on petrol, never white. 48px targets, 12px radius or full pill, 2px focus ring, no shadows. */
+.btn { --bg: var(--navy); --fg: var(--paper); --bd: var(--navy); --bg-h: var(--navy-2); --bd-h: var(--navy-2); --bg-a: var(--navy); --bd-a: var(--petrol-light);
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.625rem; min-height: var(--touch); padding: 0 1.25rem;
+  border: 2px solid var(--bd); border-radius: var(--r-ctl); background: var(--bg); color: var(--fg); font: 700 1rem/1.2 var(--font); text-decoration: none;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+.btn svg { flex: none; }
+.btn { white-space: nowrap; }
+.btn:hover { background: var(--bg-h); border-color: var(--bd-h); }
+.btn:active { background: var(--bg-a); border-color: var(--bd-a); transform: translateY(1px); }
+.btn:disabled, .btn[aria-disabled="true"] { --bg: var(--grey-1); --fg: var(--grey-4); --bd: var(--line); --bg-h: var(--grey-1); --bd-h: var(--line); --bd-a: var(--line); cursor: not-allowed; transform: none; }
+.btn--lg { min-height: 3.5rem; padding: 0 1.75rem; font-size: 1.125rem; }
+
+.btn--primary { --bg: var(--petrol); --fg: var(--navy); --bd: var(--petrol); --bg-h: var(--petrol-light); --bd-h: var(--petrol-light); --bg-a: var(--petrol-light); --bd-a: var(--navy); }
+.btn--secondary { }
+.btn--ghost { --bg: transparent; --fg: var(--ink); --bd: var(--ink); --bg-h: var(--surface); --bd-h: var(--ink); --bg-a: var(--surface); --bd-a: var(--accent); }
+.btn--icon { --bg: transparent; --fg: var(--ink); --bd: transparent; --bg-h: var(--surface); --bd-h: transparent; --bg-a: var(--surface); --bd-a: var(--ink); padding: 0 0.75rem; min-width: var(--touch); }
+.btn--chip { --bg: rgb(11 26 46 / 0.88); --fg: var(--paper); --bd: var(--grey-3); --bg-h: var(--navy-2); --bd-h: var(--paper); --bg-a: var(--navy-2); --bd-a: var(--petrol-light);
+  border-radius: 999px; padding: 0 1.125rem; }
+.btn--chip[aria-pressed="true"] { --bd: var(--petrol-light); --bg: var(--navy-2); }
+.btn--fab { --bg: var(--petrol); --fg: var(--navy); --bd: var(--petrol); --bg-h: var(--petrol-light); --bd-h: var(--petrol-light); --bg-a: var(--petrol-light); --bd-a: var(--navy);
+  width: 4rem; height: 4rem; min-height: 0; padding: 0; border-radius: 50%; }
+
+/* On navy the secondary flips to off-white and the ghost uses the light grey outline. */
+.on-navy .btn--secondary { --bg: var(--paper); --fg: var(--navy); --bd: var(--paper); --bg-h: var(--grey-1); --bd-h: var(--grey-1); --bg-a: var(--grey-1); --bd-a: var(--petrol-light); }
+.on-navy .btn--ghost { --bd: var(--grey-3); --bd-h: var(--paper); --bg-h: var(--navy-2); --bg-a: var(--navy-2); --bd-a: var(--petrol-light); }
+.on-navy .btn--primary { --bd-a: var(--paper); }
+.on-navy .btn:disabled { --bg: var(--navy-2); --fg: var(--grey-3); --bd: var(--navy-2); --bg-h: var(--navy-2); --bd-h: var(--navy-2); --bd-a: var(--navy-2); }
+
+@media (max-width: 900px) {
+  .btn--collapse .btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .btn--collapse { padding: 0 0.75rem; }
+}
+
+/* A light panel inside a navy screen takes the light variants back. */
+.on-light .btn--secondary { --bg: var(--navy); --fg: var(--paper); --bd: var(--navy); --bg-h: var(--navy-2); --bd-h: var(--navy-2); --bg-a: var(--navy); --bd-a: var(--petrol-dark); }
+.on-light .btn--ghost { --bd: var(--navy); --bd-h: var(--navy); --bg-h: var(--grey-1); --bg-a: var(--grey-1); --bd-a: var(--petrol-dark); }
+.on-light .btn--primary { --bd-a: var(--navy); }
+.on-light .btn:disabled { --bg: var(--grey-1); --fg: var(--grey-4); --bd: var(--line); --bg-h: var(--grey-1); --bd-h: var(--line); --bd-a: var(--line); }
+
+/* Segmented control: tabs or toggles, same look. */
+.seg { display: inline-flex; padding: 4px; gap: 4px; background: var(--grey-1); border: 2px solid transparent; border-radius: var(--r-ctl); }
+.seg button svg { flex: none; }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 1.125rem; border: 0; border-radius: 9px;
+  background: transparent; color: var(--grey-4); font-weight: 700; transition: background-color 0.15s, color 0.15s; }
+.seg button:hover { color: var(--navy); background: var(--line); }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--navy); color: var(--paper); }
+.on-navy .seg { background: rgb(11 26 46 / 0.88); border-color: var(--grey-3); }
+.on-navy .seg button { color: var(--grey-3); }
+.on-navy .seg button:hover { color: var(--paper); background: var(--navy-2); }
+.on-navy .seg button[aria-pressed="true"], .on-navy .seg button[aria-selected="true"] { background: var(--paper); color: var(--navy); }
+
+.on-light .seg { background: var(--grey-1); border-color: transparent; }
+.on-light .seg button { color: var(--grey-4); }
+.on-light .seg button:hover { color: var(--navy); background: var(--line); }
+.on-light .seg button[aria-pressed="true"], .on-light .seg button[aria-selected="true"] { background: var(--navy); color: var(--paper); }

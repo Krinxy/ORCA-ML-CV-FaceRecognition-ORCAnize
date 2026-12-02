@@ -13,15 +13,18 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
-import { Camera, CameraOff, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
-import { EyeMotif } from '../components/EyeMotif'
-import type { useCamera } from '../hooks'
+import { Button } from '../components/Button'
+import { SignetMotif } from '../components/SignetMotif'
 import type { Detection } from '../mock/engine'
 import { DetectionBox } from './DetectionBox'
 
 interface Props {
-  camera: ReturnType<typeof useCamera>
+  live: boolean
+  videoRef: RefObject<HTMLVideoElement>
+  /** Detection boxes and the + button are shown only while the camera view is active and check-in is open. */
+  active: boolean
   detections: Detection[]
   status: string
   onPick: (detection: Detection) => void
@@ -31,42 +34,26 @@ interface Props {
   children?: ReactNode
 }
 
-const HINTS = {
-  off: 'Camera off. Showing a simulated view.',
-  starting: 'Starting the camera...',
-  live: 'Live preview stays on this device. Nothing is recorded.',
-  denied: 'Camera not available. Showing a simulated view.',
-} as const
-
-export function CameraStage({ camera, detections, status, onPick, onAdd, addRef, children }: Props) {
-  const live = camera.state === 'live'
+export function CameraStage({ live, videoRef, active, detections, status, onPick, onAdd, addRef, children }: Props) {
   return (
-    <div className="stage">
+    <div className="stage" id="stage-panel">
       {live ? (
-        <video ref={camera.videoRef} className="stage__video" autoPlay playsInline muted aria-label="Live camera preview" />
+        <video ref={videoRef} className="stage__video" autoPlay playsInline muted aria-label="Live camera preview" />
       ) : (
-        <EyeMotif className="stage__eye" size={680} />
+        <SignetMotif className="stage__signet" size={720} />
       )}
-      <div className="stage__top">
-        <button type="button" className="btn btn--ghost" onClick={live ? camera.stop : () => void camera.start()}
-          disabled={camera.state === 'starting'}>
-          {live ? <CameraOff size={20} strokeWidth={2} aria-hidden="true" /> : <Camera size={20} strokeWidth={2} aria-hidden="true" />}
-          {live ? 'Stop camera' : 'Start camera'}
-        </button>
-        <p className={`stage__hint${camera.state === 'denied' ? ' stage__hint--warn' : ''}`}>{HINTS[camera.state]}</p>
-      </div>
       {children}
-      <div className="stage__faces">
-        {detections.map((d) => (
-          <DetectionBox key={d.id} detection={d} silhouette={!live} onPick={onPick} />
-        ))}
-      </div>
+      {active && (
+        <div className="stage__faces">
+          {detections.map((d) => (
+            <DetectionBox key={d.id} detection={d} silhouette={!live} onPick={onPick} />
+          ))}
+        </div>
+      )}
       <p className={`toast${status ? ' toast--on' : ''}`} role="status" aria-live="polite">
         {status}
       </p>
-      <button ref={addRef} type="button" className="fab" aria-label="Manual check-in" onClick={onAdd}>
-        <Plus size={32} strokeWidth={2.5} aria-hidden="true" />
-      </button>
+      {active && <Button ref={addRef} variant="fab" icon={Plus} className="stage__fab" aria-label="Manual check-in" onClick={onAdd} />}
     </div>
   )
 }

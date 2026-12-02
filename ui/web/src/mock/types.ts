@@ -29,10 +29,7 @@ export interface Person {
   role: Role
 }
 
-export interface CheckIn extends Person {
-  time: string
-  via: 'face' | 'manual'
-}
+export type Via = 'face' | 'manual'
 
 export interface Meeting {
   id: string
@@ -41,6 +38,8 @@ export interface Meeting {
   title: string
   detail: string
   signedUp: number
+  /** Hours the 24 hour sign-up window of this date is still open when the page loads. */
+  signupHours: number
 }
 
 export interface RankRow {

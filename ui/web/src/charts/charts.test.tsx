@@ -16,7 +16,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { CHECKINS_PER_DAY, FEEDBACK, PRECISION, SIMILARITY } from '../mock/data'
+import { getStats } from '../mock/stats'
 import { BarChart } from './BarChart'
 import { Donut } from './Donut'
 import { Histogram } from './Histogram'
@@ -24,6 +24,10 @@ import { LineChart } from './LineChart'
 import { linePath, linear, niceTicks, topRounded } from './scale'
 
 const pct = (v: number) => `${(v * 100).toFixed(1)} %`
+const stats = getStats(12, 'all')
+const PRECISION = stats.precision
+const WEEKS = stats.weeks
+const SIMILARITY = stats.bins
 
 describe('scale helpers', () => {
   it('maps linearly and survives an empty domain', () => {
@@ -66,13 +70,13 @@ describe('LineChart', () => {
     const plot = screen.getByRole('slider', { name: /Precision over time/ })
     await user.tab()
     expect(plot).toHaveFocus()
-    expect(plot).toHaveAttribute('aria-valuetext', 'W12: 93.4 % precision')
+    expect(plot).toHaveAttribute('aria-valuetext', 'KW 52: 93.4 % precision')
     await user.keyboard('{ArrowLeft}')
-    expect(plot).toHaveAttribute('aria-valuetext', 'W11: 93.1 % precision')
+    expect(plot).toHaveAttribute('aria-valuetext', 'KW 51: 93.1 % precision')
     await user.keyboard('{Home}')
-    expect(plot).toHaveAttribute('aria-valuetext', 'W1: 88.1 % precision')
+    expect(plot).toHaveAttribute('aria-valuetext', 'KW 41: 88.1 % precision')
     await user.keyboard('{End}{ArrowRight}')
-    expect(plot).toHaveAttribute('aria-valuetext', 'W12: 93.4 % precision')
+    expect(plot).toHaveAttribute('aria-valuetext', 'KW 52: 93.4 % precision')
     await user.keyboard('{Escape}')
     expect(plot).not.toHaveAttribute('aria-valuetext')
   })
@@ -86,20 +90,30 @@ describe('LineChart', () => {
 })
 
 describe('BarChart', () => {
-  it('labels only the highest bar and keeps a table', async () => {
+  const chart = <BarChart title="Check-ins per calendar week" summary="KW 52 leads." data={WEEKS} valueHead="Check-ins" axisHead="Week" />
+
+  it('labels only the highest bar, marks meeting days and keeps a table', async () => {
     const user = userEvent.setup()
-    render(<BarChart title="Check-ins per day" summary="Thursday leads." data={CHECKINS_PER_DAY} valueHead="Check-ins" />)
+    render(chart)
     expect(document.querySelectorAll('.bar--max')).toHaveLength(1)
     expect(document.querySelectorAll('.bc .value')).toHaveLength(1)
+    expect(document.querySelectorAll('.daydot')).toHaveLength(WEEKS.reduce((n, w) => n + w.days.length, 0))
     await user.click(screen.getByText('Data table'))
-    expect(screen.getByRole('row', { name: /Thu 38/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /KW 52 46 Tue, Thu/ })).toBeInTheDocument()
   })
 
-  it('starts the keyboard reading on the highest bar', async () => {
+  it('starts the keyboard reading on the highest bar and names the meeting days', async () => {
     const user = userEvent.setup()
-    render(<BarChart title="Check-ins per day" summary="Thursday leads." data={CHECKINS_PER_DAY} valueHead="Check-ins" />)
+    render(chart)
     await user.tab()
-    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Thu: 38 check-ins')
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'KW 52: 46 check-ins, 2 meeting days (Tue, Thu)')
+    await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}')
+    expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toContain('KW 48')
+  })
+
+  it('works without meeting days', () => {
+    render(<BarChart title="Plain" summary="s" data={[{ label: 'a', value: 1 }, { label: 'b', value: 2 }]} />)
+    expect(document.querySelectorAll('.daydot')).toHaveLength(0)
   })
 })
 
@@ -124,7 +138,7 @@ describe('Donut', () => {
   it('prints counts and shares, not only colors', () => {
     render(
       <Donut title="Confirmed and rejected" summary="412 confirmed, 29 rejected." centerValue="93 %" centerLabel="confirmed"
-        segments={[{ label: 'confirmed', value: FEEDBACK.confirmed, tone: 'a' }, { label: 'rejected', value: FEEDBACK.rejected, tone: 'b' }]} />,
+        segments={[{ label: 'confirmed', value: 412, tone: 'a' }, { label: 'rejected', value: 29, tone: 'b' }]} />,
     )
     expect(screen.getByRole('img', { name: 'Confirmed and rejected' })).toHaveAccessibleDescription('412 confirmed, 29 rejected.')
     const legend = within(screen.getByRole('list'))

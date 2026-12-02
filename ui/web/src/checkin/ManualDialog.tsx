@@ -13,52 +13,35 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
+import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
 import type { Person } from '../mock/types'
 import { CreateForm, type NewMember } from './CreateForm'
 import { PseudonymPicker } from './PseudonymPicker'
 
 type Tab = 'pseudonym' | 'new'
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'pseudonym', label: 'Nickname' },
-  { id: 'new', label: 'New' },
-]
 
 interface Props {
   people: Person[]
-  checkedIn: Set<string>
+  isTaken: (nickname: string) => boolean
+  suggest: (nickname: string) => string
   onCheckIn: (person: Person) => void
   onCreate: (member: NewMember) => void
   onClose: () => void
 }
 
-export function ManualDialog({ people, checkedIn, onCheckIn, onCreate, onClose }: Props) {
+export function ManualDialog({ people, isTaken, suggest, onCheckIn, onCreate, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('pseudonym')
-  const refs = useRef<Record<Tab, HTMLButtonElement | null>>({ pseudonym: null, new: null })
-
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-    const next: Tab = tab === 'pseudonym' ? 'new' : 'pseudonym'
-    setTab(next)
-    refs.current[next]?.focus()
-  }
-
   return (
     <Sheet title="Manual check-in" onClose={onClose} variant="dialog" wide>
-      <div className="tabs" role="tablist" aria-label="Check-in type">
-        {TABS.map((t) => (
-          <button key={t.id} ref={(el) => { refs.current[t.id] = el }} type="button" role="tab" id={`mt-${t.id}`} aria-selected={tab === t.id}
-            aria-controls={`mp-${t.id}`} tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)} onKeyDown={onKey}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={`mp-${tab}`} aria-labelledby={`mt-${tab}`} className="tabpanel">
+      <Segmented tabs label="Check-in type" value={tab} onChange={setTab} panelId="mp"
+        items={[{ id: 'pseudonym', label: 'Nickname' }, { id: 'new', label: 'New' }]} />
+      <div role="tabpanel" id="mp" className="tabpanel">
         {tab === 'pseudonym' ? (
-          <PseudonymPicker people={people} checkedIn={checkedIn} onConfirm={onCheckIn} />
+          <PseudonymPicker people={people} onConfirm={onCheckIn} />
         ) : (
-          <CreateForm idPrefix="m" people={people} onSubmit={onCreate} />
+          <CreateForm idPrefix="m" isTaken={isTaken} suggest={suggest} onSubmit={onCreate} />
         )}
       </div>
     </Sheet>

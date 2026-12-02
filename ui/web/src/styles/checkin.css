@@ -3,19 +3,21 @@
 .app--kiosk > main { min-height: 0; }
 .checkin { position: relative; flex: 1; min-height: 0; display: flex; background: var(--navy); color: var(--paper); }
 .stage { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--navy); }
-.stage__eye { position: absolute; right: -14rem; top: -15rem; width: 42rem; height: 42rem; max-width: none; }
+.stage__signet { position: absolute; right: -18rem; top: -10rem; width: 46rem; height: 46rem; max-width: none; pointer-events: none; }
 .stage__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--navy); }
-.stage__top { position: absolute; z-index: 3; left: 1rem; top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; max-width: 60%; }
-.stage .btn--ghost { background: rgb(11 26 46 / 0.86); }
-.stage__hint { font-size: 0.875rem; color: var(--paper); padding: 0.25rem 0.625rem; background: rgb(11 26 46 / 0.86); border-radius: 8px; max-width: none; }
-.stage__actions { position: absolute; z-index: 3; right: 1rem; top: 1rem; display: flex; gap: 0.5rem; }
-.chipbtn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--touch); padding: 0 1rem; border: 2px solid var(--grey-3); border-radius: var(--r-ctl);
-  background: rgb(11 26 46 / 0.86); color: var(--paper); font-weight: 700; }
-.chipbtn:hover { background: var(--navy-2); }
+
+.stagebar { position: absolute; z-index: 3; left: 1rem; right: 1rem; top: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; pointer-events: none; }
+.stagebar > * { pointer-events: auto; }
+.stagebar__left, .stagebar__right { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.stage__hint { font-size: 0.875rem; color: var(--paper); padding: 0.25rem 0.625rem; background: rgb(11 26 46 / 0.86); border-radius: 8px; max-width: 22rem; }
+.countchip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--touch); padding: 0 1.125rem; border-radius: 999px; background: rgb(11 26 46 / 0.88);
+  border: 2px solid var(--navy-2); font-size: 0.9375rem; font-weight: 700; white-space: nowrap; }
+.countchip svg { color: var(--petrol-light); }
+.countchip strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 .stage__faces { position: absolute; inset: 0; pointer-events: none; }
 
-.face { position: absolute; transform: translateX(-50%); height: calc(var(--h) * 1%); aspect-ratio: 3 / 4; min-width: 7rem; min-height: 9rem; max-width: 44%; padding: 0; display: flex; align-items: flex-end; overflow: hidden;
-  border: 3px solid var(--paper); border-radius: var(--r-card); background: var(--navy-2); color: var(--navy); pointer-events: auto; transition: left 1s ease, top 1s ease; }
+.face { position: absolute; transform: translateX(-50%); height: calc(var(--h) * 1%); aspect-ratio: 3 / 4; min-width: 7rem; min-height: 9rem; max-width: 44%; padding: 0; display: flex; align-items: flex-end;
+  overflow: hidden; border: 3px solid var(--paper); border-radius: var(--r-card); background: var(--navy-2); color: var(--navy); pointer-events: auto; transition: left 1s ease, top 1s ease; }
 .face--unknown { border: 4px dashed var(--petrol-light); animation: attention 2.4s ease-in-out infinite; }
 .face:focus-visible { outline: 3px solid var(--petrol-light); outline-offset: 4px; }
 .face__sil { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--grey-4); }
@@ -29,52 +31,37 @@
 .toast { position: absolute; z-index: 4; left: 1rem; bottom: 3.75rem; max-width: calc(100% - 7rem); margin: 0; padding: 0.75rem 1rem; border-radius: var(--r-ctl);
   background: var(--petrol); color: var(--navy); font-weight: 700; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
 .toast--on { opacity: 1; visibility: visible; }
-.fab { position: absolute; z-index: 4; right: 1rem; bottom: 3.75rem; width: 4rem; height: 4rem; display: grid; place-items: center; border: 0; border-radius: 50%;
-  background: var(--petrol); color: var(--navy); }
-.fab:hover { background: var(--petrol-light); }
+.stage__fab { position: absolute; z-index: 4; right: 1rem; bottom: 3.75rem; }
 
-/* The footer floats over the bottom edge: privacy note on the left, version and mock label, wordmark at half opacity. */
+.stage__panel { position: absolute; z-index: 2; left: 1rem; right: 1rem; top: 4.75rem; bottom: 3.5rem; overflow: auto; padding: 1rem 1.25rem; border-radius: var(--r-card);
+  background: var(--paper); color: var(--navy); }
+.closed { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; width: min(24rem, calc(100% - 2rem));
+  padding: 1.5rem; border-radius: var(--r-card); background: var(--paper); color: var(--navy); }
+.closed svg { color: var(--petrol-dark); }
+.closed .btn { margin-top: 0.5rem; }
+
+/* The footer floats over the bottom edge: privacy note on the left, mock switch, version, wordmark at half opacity. */
 .footer--overlay { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; background: rgb(11 26 46 / 0.88); border-top: 0; }
-.footer--overlay .footer__in { max-width: none; padding: 0.375rem 1rem; }
+.footer--overlay .footer__in { max-width: none; padding: 0.25rem 1rem; }
 .footer--overlay .footer__ver { color: var(--paper); gap: 0.25rem 1rem; }
+.footer--overlay .btn--chip { min-height: 40px; padding: 0 0.875rem; font-size: 0.8125rem; }
 .privacy { display: inline-flex; align-items: center; gap: 0.5rem; }
 .privacy svg { flex: none; color: var(--petrol-light); }
-@media (max-width: 640px) { .footer--overlay .footer__mark { display: none; } }
 
-.panel { position: absolute; z-index: 3; right: 1rem; top: 4.75rem; bottom: 8.75rem; width: 18rem; overflow: auto; padding: 1rem 1.25rem; border-radius: var(--r-card);
-  background: rgb(26 44 68 / 0.96); }
-.panel__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
-.panel h2 { font-size: 1.125rem; }
-
-.recent__total { font-size: 0.875rem; color: var(--grey-3); margin-bottom: 0.5rem; }
-.recent__total strong { color: var(--paper); font-size: 1.5rem; margin-right: 0.25rem; }
-.recent__item { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-bottom: 1px solid var(--rule); }
-.recent__meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--mute); font-variant-numeric: tabular-nums; }
-.recent__log { margin-top: 1rem; font-size: 0.875rem; }
-.recent__log summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
-.recent__log ol { list-style: decimal inside; color: var(--mute); }
-.sheet .recent__item { border-bottom-color: var(--line); }
-.sheet .recent__total strong { color: var(--navy); }
-.sheet .recent__total { color: var(--grey-4); }
-
-/* Portrait phones: faces get a fixed share of the width, controls shrink to icons, hints go. */
-@media (max-aspect-ratio: 1 / 1) {
-  .face { height: auto; width: 32%; min-width: 0; max-width: none; }
-}
+@media (max-aspect-ratio: 1 / 1) { .face { height: auto; width: 32%; min-width: 0; max-width: none; } }
 @media (max-width: 640px) {
-  .chipbtn__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .chipbtn { padding: 0 0.75rem; }
+  .footer--overlay .footer__mark { display: none; }
+  .stagebar { flex-wrap: wrap; }
+  .stagebar__left { flex-wrap: wrap; }
+  .stage__panel { top: 7.5rem; }
 }
-@media (max-width: 640px), (max-height: 560px) {
-  .stage__hint:not(.stage__hint--warn) { display: none; }
-}
+@media (max-width: 640px), (max-height: 560px) { .stage__hint:not(.stage__hint--warn) { display: none; } }
 
 /* Short screens such as the 7 inch Pi display: a thin top bar, the stage takes everything else. */
 @media (max-height: 560px) {
   .tabbar__in { padding-top: 2px; padding-bottom: 2px; }
-  .stage__top { top: 0.5rem; left: 0.5rem; }
-  .stage__hint:not(.stage__hint--warn) { display: none; }
-  .stage__actions { top: 0.5rem; right: 0.5rem; }
-  .fab { right: 0.75rem; bottom: 3.25rem; }
+  .stagebar { top: 0.5rem; left: 0.5rem; right: 0.5rem; }
+  .stage__fab { right: 0.75rem; bottom: 3.25rem; }
   .toast { left: 0.75rem; bottom: 3.25rem; }
+  .stage__panel { top: 4rem; bottom: 3.25rem; left: 0.5rem; right: 0.5rem; padding: 0.75rem 1rem; }
 }

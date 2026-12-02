@@ -39,11 +39,13 @@ export function weekdayOf(iso: string): string {
   return parts(iso).weekday
 }
 
-/** "6:42 pm" */
-export function formatClock(d: Date): string {
-  const h = d.getHours()
-  const m = String(d.getMinutes()).padStart(2, '0')
-  return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'am' : 'pm'}`
+/** ISO calendar week number (KW). */
+export function isoWeek(iso: string): number {
+  const d = new Date(`${iso}T00:00:00Z`)
+  const day = d.getUTCDay() || 7
+  d.setUTCDate(d.getUTCDate() + 4 - day)
+  const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1)
+  return Math.ceil(((d.getTime() - yearStart) / 86400000 + 1) / 7)
 }
 
 export function percent(v: number, digits = 1): string {

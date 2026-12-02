@@ -29,15 +29,16 @@ interface Props {
   centerValue: string
   centerLabel: string
   tone?: 'light' | 'dark'
+  size?: number
 }
 
 const SIZE = 136
-const STROKE = 16
-const R = (SIZE - STROKE) / 2
-const C = 2 * Math.PI * R
 
 /** Ring with a direct legend. Counts are printed, so color is never the only carrier. */
-export function Donut({ title, subtitle, summary, segments, centerValue, centerLabel, tone = 'light' }: Props) {
+export function Donut({ title, subtitle, summary, segments, centerValue, centerLabel, tone = 'light', size = SIZE }: Props) {
+  const stroke = Math.round(size * 0.118)
+  const R = (size - stroke) / 2
+  const C = 2 * Math.PI * R
   const total = segments.reduce((s, x) => s + x.value, 0) || 1
   let offset = 0
   const legend = (
@@ -54,16 +55,16 @@ export function Donut({ title, subtitle, summary, segments, centerValue, centerL
     </ul>
   )
   return (
-    <ChartFrame title={title} subtitle={subtitle} summary={summary} height={SIZE} tone={tone} fixedWidth={SIZE} aside={legend}
+    <ChartFrame title={title} subtitle={subtitle} summary={summary} height={size} tone={tone} fixedWidth={size} aside={legend}
       table={{ head: ['Outcome', 'Count'], rows: segments.map((s) => [s.label, s.value]) }}>
       {() => (
-        <g className="dn" transform={`translate(${SIZE / 2} ${SIZE / 2}) rotate(-90)`}>
-          <circle className="ring-bg" r={R} fill="none" strokeWidth={STROKE} />
+        <g className="dn" transform={`translate(${size / 2} ${size / 2}) rotate(-90)`}>
+          <circle className="ring-bg" r={R} fill="none" strokeWidth={stroke} />
           {segments.map((s) => {
             const len = (s.value / total) * C
             const dash = Math.max(0, len - 2)
             const el = (
-              <circle key={s.label} className={`seg seg--${s.tone}`} r={R} fill="none" strokeWidth={STROKE}
+              <circle key={s.label} className={`seg seg--${s.tone}`} r={R} fill="none" strokeWidth={stroke}
                 strokeDasharray={`${dash} ${C - dash}`} strokeDashoffset={-offset}>
                 <title>{`${s.value} ${s.label}`}</title>
               </circle>

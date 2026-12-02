@@ -25,21 +25,30 @@ const open = (route: string) => {
 }
 
 describe('hash routing', () => {
-  it('parses known routes and falls back to home', () => {
+  it('parses known routes, keeps #/ranking as an alias for dates and falls back to home', () => {
     expect(parseHash('#/checkin')).toBe('checkin')
     expect(parseHash('#/dates?x=1')).toBe('dates')
+    expect(parseHash('#/ranking')).toBe('dates')
     expect(parseHash('#/nope')).toBe('home')
     expect(parseHash('#main')).toBe('home')
     expect(parseHash('')).toBe('home')
   })
 
-  it('shows five tabs and marks the current page', () => {
-    open('ranking')
+  it('shows four tabs and marks the current page', () => {
+    open('dashboard')
     const nav = screen.getByRole('navigation', { name: 'Main menu' })
-    const labels = within(nav).getAllByRole('link').map((a) => a.textContent)
-    expect(labels).toEqual(['Home', 'Check-in', 'Dates', 'Ranking', 'Dashboard'])
-    expect(within(nav).getByRole('link', { name: 'Ranking' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('heading', { level: 1, name: 'Ranking' })).toBeInTheDocument()
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Check-in', 'Dates', 'Dashboard'])
+    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+  })
+
+  it('opens the dates page with the ranking for the old ranking link', () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    open('ranking')
+    expect(screen.getByRole('link', { name: 'Dates' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('heading', { name: 'Ranking' })).toBeInTheDocument()
+    expect(scroll).toHaveBeenCalled()
   })
 
   it('switches pages when the hash changes', async () => {
@@ -49,13 +58,7 @@ describe('hash routing', () => {
       window.location.hash = '#/dates'
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Dates' })).toBeInTheDocument()
-  })
-
-  it('has two prominent buttons on the home page that lead to check-in and dates', () => {
-    open('home')
-    expect(screen.getByRole('link', { name: 'Check in' })).toHaveAttribute('href', '#/checkin')
-    expect(screen.getByRole('link', { name: 'See dates' })).toHaveAttribute('href', '#/dates')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dates and ranking' })).toBeInTheDocument()
   })
 
   it('skips to the content without touching the route', async () => {
@@ -63,6 +66,27 @@ describe('hash routing', () => {
     await userEvent.setup().click(screen.getByRole('link', { name: 'Skip to content' }))
     expect(screen.getByRole('main')).toHaveFocus()
     expect(window.location.hash).toBe('#/dates')
+  })
+})
+
+describe('home', () => {
+  it('has two prominent buttons that lead to check-in and dates', () => {
+    open('home')
+    expect(screen.getByRole('link', { name: 'Check in' })).toHaveAttribute('href', '#/checkin')
+    expect(screen.getByRole('link', { name: 'See dates' })).toHaveAttribute('href', '#/dates')
+  })
+
+  it('talks about ORCA and the weekly round, uses the real signet and has no logo explanation', () => {
+    open('home')
+    expect(screen.getByRole('heading', { name: 'About ORCA' })).toBeInTheDocument()
+    expect(screen.getByText('Who')).toBeInTheDocument()
+    expect(screen.getByText('Where')).toBeInTheDocument()
+    expect(screen.getByText('What')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Our weekly round' })).toBeInTheDocument()
+    expect(screen.queryByText(/logo in four letters/i)).toBeNull()
+    const signet = document.querySelector('.hero__signet')
+    expect(signet).toHaveAttribute('src', expect.stringContaining('brand/orca-signet-tone.png'))
+    expect(signet?.getAttribute('width')).toBe(signet?.getAttribute('height'))
   })
 })
 
@@ -91,42 +115,123 @@ describe('footer version', () => {
   })
 })
 
-describe('dates', () => {
-  it('toggles the sign-up and counts the attendees', async () => {
+describe('dates and ranking on one page', () => {
+  it('lists the meetings by calendar week, at most two per week', () => {
+    open('dates')
+    expect(screen.getAllByRole('region', { name: /^KW \d+$/ }).map((r) => r.getAttribute('aria-label'))).toEqual(['KW 11', 'KW 12', 'KW 13', 'KW 14'])
+    for (const week of screen.getAllByRole('region', { name: /^KW \d+$/ })) expect(within(week).getAllByRole('article').length).toBeLessThanOrEqual(2)
+    const row = screen.getByRole('article', { name: 'Reading sensors' })
+    expect(within(row).getByText('Thu, 19 March')).toBeInTheDocument()
+    expect(within(row).getByText('6 pm')).toBeInTheDocument()
+    expect(within(row).getByText(/7 signed up/)).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: /Sign up for Reading sensors/ })).toHaveTextContent('Open for 22 h')
+  })
+
+  it('shows no rules text block', () => {
+    open('dates')
+    expect(screen.queryByText('How check-in works')).toBeNull()
+    expect(screen.queryByText(/meeting code word/i)).toBeNull()
+  })
+
+  it('signs up with a nickname once per date and reserves the nickname', async () => {
     const user = userEvent.setup()
     open('dates')
-    const card = screen.getByRole('article', { name: 'Reading sensors' })
-    expect(within(card).getByText(/7 signed up/)).toBeInTheDocument()
-    expect(screen.getByText('Thu, 19 March, 6 pm')).toBeInTheDocument()
-    await user.click(within(card).getByRole('button', { name: /Sign up for Reading sensors/ }))
-    expect(within(card).getByText(/8 signed up/)).toBeInTheDocument()
-    expect(within(card).getByText('You are in')).toBeInTheDocument()
-    await user.click(within(card).getByRole('button', { name: /Cancel Reading sensors/ }))
-    expect(within(card).getByText(/7 signed up/)).toBeInTheDocument()
-  })
-})
+    const row = screen.getByRole('article', { name: 'Reading sensors' })
+    await user.click(within(row).getByRole('button', { name: /Sign up for Reading sensors/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Sign up for Thu, 19 March' })
+    await user.click(within(dialog).getByRole('button', { name: 'Sign up' }))
+    expect(within(dialog).getByText('Use 3 to 12 lowercase letters or digits.')).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Your nickname'), 'newbie')
+    await user.click(within(dialog).getByRole('button', { name: 'Sign up' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(within(row).getByText(/Signed up as newbie/)).toBeInTheDocument()
+    expect(within(row).getByText(/8 signed up/)).toBeInTheDocument()
 
-describe('ranking', () => {
-  it('switches the period and lists guests and external people separately', async () => {
+    // The same nickname for the same date is blocked, kindly.
+    await user.click(within(row).getByRole('button', { name: /Sign up for Reading sensors/ }))
+    await user.type(screen.getByLabelText('Your nickname'), 'newbie')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign up' }))
+    expect(screen.getByText('You are already signed up for Thu, 19 March. One sign-up per date is enough.')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    // Another date works, and the nickname is taken for registration everywhere.
+    const other = screen.getByRole('article', { name: 'Test run on the track' })
+    await user.click(within(other).getByRole('button', { name: /Sign up for Test run on the track/ }))
+    await user.type(screen.getByLabelText('Your nickname'), 'newbie')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign up' }))
+    expect(within(other).getByText(/Signed up as newbie/)).toBeInTheDocument()
+
+    await user.click(within(row).getByRole('button', { name: /Cancel sign-up for Reading sensors/ }))
+    expect(within(row).getByText(/7 signed up/)).toBeInTheDocument()
+    expect(within(row).queryByText(/Signed up as/)).toBeNull()
+
+    act(() => {
+      window.location.hash = '#/checkin'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    await user.click(await screen.findByRole('button', { name: /Unknown face/ }))
+    await user.type(screen.getByLabelText('Your nickname'), 'newbie')
+    expect(screen.getByText('That nickname is taken. Pick another.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try newbie2' })).toBeInTheDocument()
+  })
+
+  it('closes the sign-up window when the 24 hours are over', () => {
+    vi.useFakeTimers({ now: Date.now() + 5 * 24 * 3600000 })
+    open('dates')
+    const row = screen.getByRole('article', { name: 'Reading sensors' })
+    expect(within(row).getByRole('button', { name: /Sign up for Reading sensors/ })).toBeDisabled()
+    expect(within(row).getByRole('button')).toHaveTextContent('Closed')
+    vi.useRealTimers()
+  })
+
+  it('has a ranking with a KW and semester switch, and lists guests and external people separately', async () => {
     const user = userEvent.setup()
-    open('ranking')
+    open('dates')
     expect(screen.getByRole('region', { name: 'Guests' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'External' })).toBeInTheDocument()
     const members = screen.getByRole('region', { name: 'Members' })
     expect(within(members).getAllByRole('listitem')[0]).toHaveTextContent('a3f9')
+    expect(screen.getByRole('button', { name: 'KW 11' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(screen.getByRole('button', { name: 'Semester' }))
     expect(screen.getByRole('button', { name: 'Semester' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(members).getAllByRole('listitem')[0]).toHaveTextContent('k7m2')
-    expect(screen.getByText(/not ranked/)).toBeInTheDocument()
+    expect(screen.getByText('Nickname')).toBeInTheDocument()
+    expect(screen.getByText(/Only members who opted in/)).toBeInTheDocument()
   })
 })
 
 describe('dashboard', () => {
-  it('renders the stat tiles and all four charts', () => {
+  it('renders four KPI cards and four charts with a mock data note', () => {
     open('dashboard')
+    expect(screen.getAllByRole('article')).toHaveLength(4)
     expect(screen.getByText('0.62 s')).toBeInTheDocument()
     const titles = Array.from(document.querySelectorAll('svg[role="img"] > title')).map((t) => t.textContent)
-    expect(titles).toEqual(['Precision over time', 'Similarity of matches', 'Confirmed and rejected', 'Check-ins per day'])
+    expect(titles).toEqual(['Precision per calendar week', 'Similarity of matches', 'Confirmed and rejected', 'Check-ins per calendar week'])
     expect(screen.getByTestId('threshold-marker')).toHaveTextContent('Threshold: open')
+    expect(screen.getByText(/Mock data, invented/)).toBeInTheDocument()
+    expect(screen.queryByText(/per day/i)).toBeNull()
+  })
+
+  it('filters really: period and group slicers change the numbers and charts', async () => {
+    const user = userEvent.setup()
+    open('dashboard')
+    const checkins = () => screen.getByRole('article', { name: /^Check-ins in KW 52/ })
+    expect(checkins()).toHaveTextContent('46')
+    expect(document.querySelectorAll('.bc .bar')).toHaveLength(12)
+    await user.selectOptions(screen.getByLabelText('Period'), '4')
+    expect(document.querySelectorAll('.bc .bar')).toHaveLength(4)
+    expect(screen.getAllByText(/KW 49 to KW 52/, { selector: '.chart__sub' }).length).toBeGreaterThan(1)
+    await user.selectOptions(screen.getByLabelText('Group'), 'KIK')
+    expect(checkins()).toHaveTextContent('14')
+    expect(screen.getByRole('article', { name: 'Ranking opt-in' })).toHaveTextContent('7 of 9')
+    await user.selectOptions(screen.getByLabelText('Group'), 'all')
+    expect(checkins()).toHaveTextContent('46')
+  })
+
+  it('keeps the data table fallback with meeting days', async () => {
+    const user = userEvent.setup()
+    open('dashboard')
+    await user.click(screen.getAllByText('Data table')[3] as HTMLElement)
+    expect(screen.getAllByRole('table')[3]).toHaveTextContent('Meeting days')
   })
 })

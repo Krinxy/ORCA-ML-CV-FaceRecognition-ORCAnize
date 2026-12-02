@@ -17,21 +17,27 @@ import type { Point } from '../mock/types'
 import { ChartFrame, type DataTable } from './ChartFrame'
 import { clamp, linear, niceTicks, topRounded } from './scale'
 
+export interface BarDatum extends Point {
+  /** Meeting days of this calendar week, drawn as small dots under the label. */
+  days?: string[]
+}
+
 interface Props {
   title: string
   subtitle?: string
   summary: string
-  data: Point[]
+  data: BarDatum[]
   tone?: 'light' | 'dark'
   valueHead?: string
-  height?: number
+  height?: number | 'fill'
+  axisHead?: string
 }
 
-const M = { l: 36, r: 8, t: 28, b: 30 }
+const M = { l: 36, r: 8, t: 28, b: 44 }
 
 /** Thin columns (24px at most), 4px rounded data end, square baseline. Only the highest column is petrol and labelled. */
-export function BarChart({ title, subtitle, summary, data, tone = 'light', valueHead = 'Value', height = 220 }: Props) {
-  const table: DataTable = { head: ['Day', valueHead], rows: data.map((d) => [d.label, d.value]) }
+export function BarChart({ title, subtitle, summary, data, tone = 'light', valueHead = 'Value', height = 220, axisHead = 'Day' }: Props) {
+  const table: DataTable = { head: [axisHead, valueHead, 'Meeting days'], rows: data.map((d) => [d.label, d.value, (d.days ?? []).join(', ') || 'none']) }
   const maxValue = Math.max(...data.map((d) => d.value), 1)
   const ticks = niceTicks(maxValue, 3)
   const top = ticks[ticks.length - 1] ?? maxValue
@@ -46,11 +52,16 @@ export function BarChart({ title, subtitle, summary, data, tone = 'light', value
         locate: (px, w) => clamp(Math.floor((px - M.l) / slotOf(w)), 0, data.length - 1),
         tip: (i, w, h) => ({
           x: centre(w, i), y: yAt(h)(data[i]?.value ?? 0), title: data[i]?.label ?? '',
-          rows: [{ label: valueHead.toLowerCase(), value: String(data[i]?.value ?? 0), key: 'a' }],
+          rows: [
+            { label: valueHead.toLowerCase(), value: String(data[i]?.value ?? 0), key: 'a' as const },
+            ...(data[i]?.days?.length ? [{ label: `meeting days (${data[i]?.days?.join(', ')})`, value: String(data[i]?.days?.length), key: 'b' as const }] : []),
+          ],
         }),
       }}>
       {(w, h, active) => {
         const bw = Math.min(24, slotOf(w) * 0.6)
+        // Skip every other label when the slots are too narrow for them.
+        const every = slotOf(w) < 52 ? 2 : 1
         const y = yAt(h)
         return (
           <g className="bc">
@@ -74,9 +85,14 @@ export function BarChart({ title, subtitle, summary, data, tone = 'light', value
                       {d.value}
                     </text>
                   )}
-                  <text className="tick" x={cx} y={h - 8} textAnchor="middle">
-                    {d.label}
-                  </text>
+                  {(i % every === 0 || i === data.length - 1) && (i === data.length - 1 || data.length - 1 - i >= every) && (
+                    <text className="tick" x={cx} y={h - 22} textAnchor="middle">
+                      {d.label}
+                    </text>
+                  )}
+                  {(d.days ?? []).map((day, k, all) => (
+                    <circle key={day} className="daydot" cx={cx + (k - (all.length - 1) / 2) * 10} cy={h - 8} r={3} />
+                  ))}
                 </g>
               )
             })}
