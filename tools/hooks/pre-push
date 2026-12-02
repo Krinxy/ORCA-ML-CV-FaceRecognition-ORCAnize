@@ -13,5 +13,6 @@ check_python "$(echo "$tracked" | grep -E '\.py$')"
 check_dotnet_format
 check_dotnet_build
 check_dotnet_test
-check_docker
+# The CI builds and scans every image. Set ORCA_CHECK_IMAGES=1 to build them locally before a push.
+[ -z "$ORCA_CHECK_IMAGES" ] || check_docker
 finish
