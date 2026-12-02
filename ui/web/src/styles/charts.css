@@ -1,0 +1,68 @@
+/* Charts: thin marks, hairline solid grid, 2px surface rings. Text uses text tokens, never the series color. */
+.chart { --series: var(--petrol); --chart-bg: var(--grey-1); position: relative; min-width: 0; padding: 1.25rem; border-radius: var(--r-card); background: var(--chart-bg); color: var(--navy); }
+.chart--dark { --series: var(--petrol-light); --chart-bg: var(--navy); --rule: var(--navy-2); color: var(--paper); }
+.chart__title { padding-right: 6.5rem; }
+.chart__sub { font-size: 0.875rem; color: var(--mute); margin-bottom: 0.5rem; }
+.chart__body { min-width: 0; }
+.chart__row--aside { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+.chart__plot { position: relative; border-radius: 8px; touch-action: pan-y; }
+.chart__plot:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.chart svg { overflow: visible; }
+.chart text { font-family: var(--font); }
+.chart .tick { font-size: 12px; fill: var(--mute); font-variant-numeric: tabular-nums; }
+.chart .value { font-size: 13px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart--dark .grid { stroke: var(--navy-2); }
+
+.series-line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.area { fill: var(--series); fill-opacity: 0.1; }
+.dot { fill: var(--series); stroke: var(--chart-bg); stroke-width: 2; }
+.cross { stroke: var(--mute); stroke-width: 1; }
+.bc .bar { fill: var(--navy); }
+.bc .bar--max { fill: var(--petrol); }
+.bc .bar--on { fill: var(--navy-2); }
+.bc .bar--max.bar--on { fill: var(--petrol-light); }
+.hg .bar { fill: var(--series); }
+.hg .bar--on { fill: var(--navy); }
+.hg .marker line { stroke: var(--navy); stroke-width: 2; stroke-dasharray: 6 4; }
+.hg .marker rect { fill: var(--navy); }
+.hg .marker text { fill: var(--paper); font-size: 13px; font-weight: 700; }
+.chart--dark .hg .marker line { stroke: var(--paper); }
+.chart--dark .hg .marker rect { fill: var(--paper); }
+.chart--dark .hg .marker text { fill: var(--navy); }
+.dn .ring-bg { stroke: var(--paper); }
+.dn .seg--a { stroke: var(--navy); }
+.dn .seg--b { stroke: var(--petrol); }
+.dn .center { font-size: 24px; font-weight: 800; fill: var(--ink); }
+.dn .center-sub { font-size: 12px; fill: var(--mute); }
+.legend { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9375rem; }
+.legend li { display: flex; align-items: center; gap: 0.625rem; }
+.legend__pct { color: var(--mute); font-variant-numeric: tabular-nums; }
+.swatch { flex: none; width: 14px; height: 14px; border-radius: 4px; }
+.swatch--a { background: var(--navy); }
+.swatch--b { background: var(--petrol); }
+
+/* Tooltip: value first, name second, a short line key for the series. Navy on light cards, off-white on the navy card. */
+.tip { position: absolute; z-index: 5; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); min-width: 7rem; padding: 0.5rem 0.75rem; border-radius: 10px;
+  background: var(--navy); color: var(--paper); font-size: 0.875rem; white-space: nowrap; }
+.tip--left { transform: translate(-12px, calc(-100% - 12px)); }
+.tip--right { transform: translate(calc(-100% + 12px), calc(-100% - 12px)); }
+.chart--dark .tip { background: var(--paper); color: var(--navy); }
+.tip p { max-width: none; }
+.tip__title { font-size: 0.75rem; font-weight: 700; color: var(--grey-3); }
+.chart--dark .tip__title { color: var(--grey-4); }
+.tip__row { display: flex; align-items: center; gap: 0.375rem; font-variant-numeric: tabular-nums; }
+.tip__row strong { font-size: 1rem; font-weight: 800; }
+.tip__key { flex: none; width: 12px; height: 3px; border-radius: 2px; background: var(--petrol-light); }
+.chart--dark .tip__key { background: var(--petrol); }
+.tip__key--a { height: 10px; width: 10px; border-radius: 3px; }
+
+.chart__table summary { position: absolute; top: 0.75rem; right: 0.75rem; display: flex; align-items: center; min-height: 40px; padding: 0 0.875rem; border-radius: 10px;
+  background: var(--paper); color: var(--navy); font-size: 0.875rem; font-weight: 700; cursor: pointer; list-style: none; }
+.chart--dark .chart__table summary { background: var(--navy-2); color: var(--paper); }
+.chart__table summary::-webkit-details-marker { display: none; }
+.chart__table[open] { margin-top: 1rem; }
+.chart__table table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.chart__table th, .chart__table td { padding: 0.375rem 0.5rem; text-align: left; border-bottom: 1px solid var(--line); font-weight: 400; }
+.chart__table th[scope="col"], .chart__table th[scope="row"] { font-weight: 700; }
+.chart--dark .chart__table th, .chart--dark .chart__table td { border-bottom-color: var(--navy-2); }

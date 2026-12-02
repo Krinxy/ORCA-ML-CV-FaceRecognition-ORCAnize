@@ -1,0 +1,44 @@
+/* ORCA corporate identity as tokens. Ratio: about 60% off-white, 30% navy, max 10% petrol. No shadows, no gradients. */
+@font-face { font-family: Montserrat; font-weight: 400; font-style: normal; font-display: swap; src: url(/fonts/montserrat-latin-400.woff2) format("woff2"); }
+@font-face { font-family: Montserrat; font-weight: 700; font-style: normal; font-display: swap; src: url(/fonts/montserrat-latin-700.woff2) format("woff2"); }
+@font-face { font-family: Montserrat; font-weight: 800; font-style: normal; font-display: swap; src: url(/fonts/montserrat-latin-800.woff2) format("woff2"); }
+
+:root {
+  --navy: #0b1a2e;
+  --navy-2: #1a2c44;
+  --paper: #f5f6f3;
+  --petrol: #1195a4;
+  --petrol-dark: #0e7480;
+  --petrol-light: #1ba8b8;
+  --grey-1: #e9edef;
+  --line: #d3dae0;
+  --grey-3: #a3aebb;
+  --grey-4: #4f5b6a;
+
+  /* Semantic layer. Navy surfaces flip these. */
+  --bg: var(--paper);
+  --ink: var(--navy);
+  --mute: var(--grey-4);
+  --surface: var(--grey-1);
+  --rule: var(--line);
+  --accent: var(--petrol-dark);
+  --trace: var(--petrol);
+  --focus: var(--petrol-dark);
+
+  --font: Montserrat, Arial, sans-serif;
+  --r-card: 16px;
+  --r-ctl: 12px;
+  --touch: 48px;
+  --wrap: 72rem;
+}
+
+.on-navy {
+  --bg: var(--navy);
+  --ink: var(--paper);
+  --mute: var(--grey-3);
+  --surface: var(--navy-2);
+  --rule: var(--navy-2);
+  --accent: var(--petrol-light);
+  --trace: var(--petrol-light);
+  --focus: var(--petrol-light);
+}
