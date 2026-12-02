@@ -8,6 +8,6 @@
 6. `quicksetup.md` getting started
 7. `reference.md` platforms, config files, API, contracts, updates, diagrams, repository layout
 
-The web app lives in `ui/web` (Vite + React) with the tabs Home, Check-in, Dates, Ranking and Dashboard. The docs say "pseudonym" as the technical term, the UI says "your nickname". ORCAnize organizes the weekly round: dates and check-in.
+The web app lives in `ui/web` (Vite + React) with the tabs Home, Check-in, Dates and Dashboard (Dates also shows the ranking). The docs say "pseudonym" as the technical term, the UI says "your nickname". ORCAnize organizes the weekly round: dates and check-in.
 
 Still missing: design guide, colors, logo, guidelines, ADRs, privacy notice (Art. 13) as its own page.

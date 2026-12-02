@@ -7,8 +7,18 @@ Facts about ORCAnize, which organizes the weekly round (dates and check-in): pla
 | Term | Meaning |
 | --- | --- |
 | Pseudonym | Technical term for the name a member picks at registration. The UI calls it "your nickname". No real names are stored |
-| Check-in screen | The Check-in tab of the web app, shown at the door. There is no separate display |
-| Round | One weekly meeting: dates, sign-up and check-in |
+| Check-in screen | The Check-in tab of the web app, shown at the door. There is no separate display. Only embeddings are stored, never images, so it shows no list of recent check-ins, only an anonymous count |
+| Round | One weekly meeting: dates, sign-up and check-in. At most 2 meeting days per calendar week (`calendar.max_slots_per_week`). Statistics are per calendar week (KW), not per day |
+
+## Meeting rules
+
+These rules apply to every check-in, by camera and by website. They live in the `checkin` block of `config/config.yaml`.
+
+| Rule | Setting | Meaning |
+| --- | --- | --- |
+| Day code | `checkin.meeting_code.required: true` | The day code is the meeting code word. Only people who were at the meeting know it, so it proves participation and gives a safe entry for that day. Length and validity: `auth.meeting_code` |
+| Meeting days only | `checkin.only_on_meeting_days: true` | Check-in is open only on days with a meeting in the calendar, at most 2 per calendar week |
+| Sign-up window | `checkin.signup_window_hours: 24` | People have 24 hours to sign up once for a meeting date. The nickname is then taken |
 
 ## Platforms
 
@@ -25,7 +35,7 @@ Secrets are never values in YAML, only the name of an environment variable (`*_e
 
 | File | Controls |
 | --- | --- |
-| `config/config.yaml` | Mode (mock or live), service registry, bus, database, ML models and cameras, enrollment, feedback, privacy, roles, calendar, updates |
+| `config/config.yaml` | Mode (mock or live), service registry, bus, database, ML models and cameras, enrollment, check-in rules, feedback, privacy, roles, calendar, updates |
 | `config/params.yaml` | ML hyperparameters: threshold, gallery, data split, preprocessing, augmentation |
 | `config/routing.yaml` | Caddy: server name, rate limit, routes (`/orcanize/` to the UI, `/orcanize/api/` to the gateway) |
 | `config/network.yaml` | Docker networks (`edge`, `core`, `vision`), published ports, camera passthrough, container hardening |
@@ -58,6 +68,12 @@ CI builds the images and calls the signed webhook with the new tag. The gateway 
 
 <img src="assets/diagrams/update-flow.svg" alt="Update flow from git tag to webhook, gateway, updater, health check and rollback" width="100%">
 
+## Architecture
+
+Containers on the Raspberry Pi. Caddy is the only published port. PlantUML sources (C4): `architecture/puml/`.
+
+<img src="assets/diagrams/architecture.svg" alt="Architecture: clients, Caddy, UI, gateway with modules, PostgreSQL, MQTT bus, ML, depth camera and updater" width="100%">
+
 ## Recognition pipeline
 
 The `rgb` approach is the one that runs today (`ml.embedder.approach`). `rgbd`, `depth_geometry` and `fusion` are registry entries for later (`docs/architecture/ml-dotnet.md`). The threshold in `config/params.yaml` is `null` until the evaluation has produced a value. Per-member prototypes: `recognition.gallery.max_prototypes: 5`.
@@ -85,7 +101,7 @@ The dashboard metrics are listed in `dashboard.metrics` (`config/config.yaml`). 
 | File | Source |
 | --- | --- |
 | `assets/diagrams/c1-context.svg`, `c2-container.svg`, `c3-component.svg`, `c3-component-ml.svg` | PlantUML (C4 stdlib) in `architecture/puml/`, theme in `orca-theme.puml`. The same blocks are in `architecture/c1-context.md`, `c2-container.md`, `c3-component.md` |
-| `assets/diagrams/recognition-pipeline.svg`, `banner.svg`, `checkin-flow.svg`, `registration-flow.svg`, `privacy-dataflow.svg`, `update-flow.svg`, `metrics-mock.svg`, `resolution-sweep.svg` | Hand-drawn SVG. `metrics-mock.svg` and `resolution-sweep.svg` show planned charts with invented data |
+| `assets/diagrams/architecture.svg`, `recognition-pipeline.svg`, `banner.svg`, `checkin-flow.svg`, `registration-flow.svg`, `privacy-dataflow.svg`, `update-flow.svg`, `metrics-mock.svg`, `resolution-sweep.svg` | Hand-drawn SVG. `metrics-mock.svg` and `resolution-sweep.svg` show planned charts with invented data |
 
 Render the C4 diagrams locally with a pinned image (no remote includes, no public server):
 
@@ -102,7 +118,7 @@ The committed SVGs embed a Montserrat subset. A plain render falls back to the s
 | Folder | What it does | Read |
 | --- | --- | --- |
 | `app/` | Backend in C#: `gateway/` (single entry `/api`) and `services/` (members, checkin, calendar, ranking) | `docs/architecture/naming.md`, `docs/architecture/c3-component.md` |
-| `ui/` | Frontend: `ui/web/` (Vite + React web app with the tabs Home, Check-in, Dates, Ranking, Dashboard) and `ui/desktop/` (Photino.NET window onto the web UI for Windows, Linux and macOS) | `docs/architecture/c2-container.md` |
+| `ui/` | Frontend: `ui/web/` (Vite + React web app with the tabs Home, Check-in, Dates, Dashboard; Dates also shows the ranking) and `ui/desktop/` (Photino.NET window onto the web UI for Windows, Linux and macOS) | `docs/architecture/c2-container.md` |
 | `ml/` | Face recognition in C# (ONNX Runtime): `inference/` runs on the Pi, `pipeline/01-ingest ... 07-evaluate` trains on the PC, `tests/` | `docs/architecture/ml-dotnet.md`, `docs/architecture/ml-pipeline.md` |
 | `config/` | All tuning: `config.yaml`, `params.yaml`, `routing.yaml`, `network.yaml`, `deploy/` (compose, caddy, mosquitto), `env.example`, `lib/` (shared C#: settings and `SecretManager`) | comments inside the YAML files |
 | `contracts/` | Versioned schemas: `external/v1` (UI and API), `internal/v1` (bus events) | `docs/architecture/naming.md` |
