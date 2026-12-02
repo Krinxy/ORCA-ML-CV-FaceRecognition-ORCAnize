@@ -127,8 +127,18 @@ enrollment:
   fields: [pseudonym, course_group, language, consent_recognition, consent_ranking]
   ask_second_view: true
 
-# feedback: the display after the door asks "is this you?" so we can see how well the model hits (dashboard in the UI).
-# phase: calibration | live. calibration = every recognition is confirmed or rejected on the display, answers become labels (similarity + yes/no, never images)
+# checkin: the meeting rules for check-in (the camera path and the website path follow the same rules).
+# signup_window_hours: people have this long to sign up once for a meeting date. The nickname is then taken (reserved, unique).
+# only_on_meeting_days: true = check-in is open only on days with a meeting in the calendar.
+# meeting_code.required: true = the day code (auth.meeting_code) must be entered. Only people who were at the meeting know it, so it proves participation and gives a safe entry for that day.
+checkin:
+  signup_window_hours: 24
+  nickname_unique: true
+  only_on_meeting_days: true
+  meeting_code: {required: true}
+
+# feedback: the check-in screen after the door asks "is this you?" so we can see how well the model hits (dashboard in the UI).
+# phase: calibration | live. calibration = every recognition is confirmed or rejected on the check-in screen, answers become labels (similarity + yes/no, never images)
 # and decide the threshold in params.yaml. live = ask only when the similarity is below ask_below_similarity (null = never ask).
 feedback:
   phase: calibration
