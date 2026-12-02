@@ -1,13 +1,10 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/orca-full-light.png">
-  <img src="docs/assets/brand/orca-full.png" alt="ORCA - Open Robotics Club Ansbach" width="360">
-</picture>
+<img src="docs/assets/diagrams/banner.svg" alt="ORCA, Open Robotics Club Ansbach: your weekly round, organized" width="100%">
 
 # ORCAnize
 
-**Face-recognition attendance for ORCA. Opt-in, no images stored.**
+**Run your club's weekly round: dates, sign-up, and check-in at the door by camera.**
 
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-1195A4?style=flat-square&labelColor=0B1A2E)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0B1A2E&color=1195A4)](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/actions/workflows/ci.yml)
@@ -15,79 +12,103 @@
 ![Docker](https://img.shields.io/badge/docker-compose-1195A4?style=flat-square&labelColor=0B1A2E&logo=docker&logoColor=F5F6F3)
 ![.NET 10](https://img.shields.io/badge/.NET-10-1195A4?style=flat-square&labelColor=0B1A2E&logo=dotnet&logoColor=F5F6F3)
 
+<p>
+<a href="#one-round-start-to-finish"><b>Overview</b></a> &nbsp;|&nbsp;
+<a href="#how-recognition-works"><b>Pipeline</b></a> &nbsp;|&nbsp;
+<a href="#metrics"><b>Metrics</b></a> &nbsp;|&nbsp;
+<a href="#screens"><b>UI</b></a> &nbsp;|&nbsp;
+<a href="#try-it"><b>Try it</b></a> &nbsp;|&nbsp;
+<a href="#how-it-is-built"><b>Architecture</b></a> &nbsp;|&nbsp;
+<a href="#status"><b>Status</b></a> &nbsp;|&nbsp;
+<a href="#docs"><b>Docs</b></a> &nbsp;|&nbsp;
+<a href="#license"><b>License</b></a>
+</p>
+
+<br>
+
+<img src="docs/assets/screenshots/checkin.png" alt="Check-in page: the camera view fills the screen, a face box carries your nickname" width="100%">
+
+<sub>**Check-in at the door.** The camera finds a face and shows your nickname. One tap confirms.</sub>
+
 </div>
 
-| Start page | Check-in | Door display |
-| --- | --- | --- |
-| <img src="docs/assets/screenshots/index.png" alt="Start page with six tiles"> | <img src="docs/assets/screenshots/checkin.png" alt="Check-in camera area with face box"> | <img src="docs/assets/screenshots/display.png" alt="Door display asking if you are a3f9"> |
-| Entry to every page | Live decisions, pseudonyms only | Confirmation and QR for new members |
+## One round, start to finish
 
-The screenshots show the HTML mock in `ui/mock/` with invented data.
-
-## What it does
-
-- Recognises members at the door with a depth camera on a Raspberry Pi and checks them in.
-- Plans meetings: calendar, sign-ups and a ranking of pseudonyms.
-- Registers new members by QR code, with consent and a pseudonym instead of a real name.
-- Keeps everything in one stack that runs from a single command, on a PC or on the Pi (arm64).
-
-Status: scaffold plus a proof-of-concept spike for recognition (`ml/inference`). The depth camera hardware is not here yet.
-
-## Run it
-
-```sh
-./orca.cmd        # Windows: orca
-```
-
-Needs Docker only. It builds the UI image and opens the mock at http://localhost:8080. Behind Caddy the stack is served at http://orca.localhost/orcanize/. First-time setup for Linux (Arch, Ubuntu, Debian, Mint), Raspberry Pi OS (arm64) and Windows 10/11: [`docs/quicksetup.md`](docs/quicksetup.md). Only Linux has been tried so far.
-
-## How it works
-
-One entry point (`gateway`); modules start embedded and can move into their own containers later. Only Caddy is published. Details: [`docs/architecture/c2-container.md`](docs/architecture/c2-container.md).
-
-```mermaid
-flowchart LR
-  user([User]) -->|HTTPS| caddy[Caddy]
-  caddy -->|/| ui[UI]
-  caddy -->|/api| gw[Gateway, C#]
-  cam([Depth camera]) -->|USB| ml[ML, ONNX Runtime]
-  ml -->|face_event| bus[(Mosquitto MQTT)]
-  gw <-->|events| bus
-  gw -->|SQL| db[(PostgreSQL)]
-```
+- **Plan it.** The calendar matches course timetables to free slots, and members sign up.
+- **Walk in.** The camera at the door recognises you, the screen asks "Is this you?", and one tap checks you in.
+- **Join on the spot.** An unknown face is dropped at once. The screen shows a QR code, and the newcomer picks a nickname, gives consent and enters the day code the moderator set.
+- **See who came.** Attendance list, a ranking by nickname, and a dashboard that shows how often the recognition was right.
+- **Stay in control.** Members appear by nickname only. Only admin and moderator can resolve one. Deleting your data is part of the design, in the UI and over the API.
+- **Run it on a Pi or a PC.** One Docker Compose stack for a Raspberry Pi (arm64) in the club room, no cloud account. The web UI also opens in a desktop window on Windows, Linux and macOS.
 
 > [!IMPORTANT]
-> Privacy comes first (`docs/01-privacy/`).
-> - No images are stored or used for training, only feature vectors.
-> - Only members who consented are captured. Unknown faces are discarded at once.
-> - The right to be forgotten works in the UI and over the API.
-> - Only pseudonyms are stored. Only admin and moderator can resolve one.
-> - Database, bus and ML are never published. The camera goes only to the ML container.
+> Members opt in. Only your nickname and a face vector are stored, never an image. Details: [`docs/01-privacy/`](docs/01-privacy/).
 
-## Repository tour
+## Screens
 
-| Folder | What it does | Read |
-| --- | --- | --- |
-| `app/` | Backend in C#: `gateway/` (single entry `/api`) and `services/` (members, checkin, calendar, ranking) | `docs/architecture/naming.md`, `docs/architecture/c3-component.md` |
-| `ui/` | Frontend. `ui/mock/` has the HTML mocks in the ORCA look (check-in, calendar, door display, ranking, registration, dashboard). `ui/desktop/` is a Photino.NET window onto the web UI for Windows, Linux and macOS | `docs/architecture/c2-container.md` |
-| `ml/` | Face recognition in C# (ONNX Runtime): `inference/` runs on the Pi, `pipeline/01-ingest ... 07-evaluate` trains on the PC, `tests/` | `docs/architecture/ml-dotnet.md`, `docs/architecture/ml-pipeline.md` |
-| `config/` | All tuning: `config.yaml`, `params.yaml`, `routing.yaml`, `network.yaml`, `deploy/` (compose, caddy, mosquitto), `env.example`, `lib/` (shared C#: settings and `SecretManager`) | comments inside the YAML files |
-| `contracts/` | Versioned schemas: `external/v1` (UI and API), `internal/v1` (bus events) | `docs/architecture/naming.md` |
-| `data/` | Local data, never in git | `docs/01-privacy/` |
-| `docs/` | Quick setup, data protection (priority 01), architecture, C1 to C3 diagrams | `docs/index.md` |
-| `tools/` | `bootstrap.sh` and `hooks/` (pre-commit, pre-push, header stamper) | `docs/quicksetup.md` |
+The web app has five tabs: Home, Check-in, Dates, Ranking and Dashboard.
 
-<details>
-<summary>Updates and webhook</summary>
+<table>
+<tr>
+<td width="33%"><img src="docs/assets/screenshots/checkin-unknown.png" alt="Check-in page with an unknown face" width="100%"><br><b>Unknown face</b><br>Dropped at once, QR code offered.</td>
+<td width="33%"><img src="docs/assets/screenshots/checkin-add.png" alt="QR code for registering a new member" width="100%"><br><b>Join by QR</b><br>Your nickname, consent, day code.</td>
+<td width="33%"><img src="docs/assets/screenshots/dates.png" alt="Calendar with meeting slots" width="100%"><br><b>Dates</b><br>Free slots and sign-up.</td>
+</tr>
+<tr>
+<td width="33%"><img src="docs/assets/screenshots/ranking.png" alt="Ranking by nickname" width="100%"><br><b>Ranking</b><br>Nicknames only.</td>
+<td width="33%"><img src="docs/assets/screenshots/dashboard.png" alt="Dashboard with recognition metrics" width="100%"><br><b>Quality dashboard</b><br>How often the match was right.</td>
+<td width="33%"><img src="docs/assets/screenshots/pi-checkin.png" alt="Check-in view for the 800 by 480 Pi screen" width="100%"><br><b>Pi screen</b><br>Sized for the Pi screen.</td>
+</tr>
+</table>
 
-CI calls the signed webhook `/api/v1/update/webhook` with the new tag. The gateway shows it at `/api/version`, and the `orca-updater` executable on the Pi applies it (`apply <tag>`, `rollback`). Login and IAM come later (Kubernetes).
+## How recognition works
 
-Everything is built inside the Docker image: lint, tests and a smoke test run during the build. The commit rules are not part of this repo: nothing is committed or pushed without the owners' approval.
+The camera frame goes through the YuNet face detector. The face is cropped, aligned to 112 x 112 and turned into a 128-number embedding by the SFace network. The embedding is compared by cosine similarity with the stored vectors (up to 5 per member). A match above the threshold asks "Is this you?", anything else is dropped and the screen offers registration. The threshold is still open until the evaluation has run.
 
-</details>
+<img src="docs/assets/diagrams/recognition-pipeline.svg" alt="Recognition pipeline: frame, YuNet, crop and align, SFace backbone, 128-d embedding, cosine similarity against the gallery, threshold, known or unknown" width="100%">
+
+## Metrics
+
+The Dashboard tab counts how often a confirmed match was right (precision) and how often people answer No (rejected rate). It also shows how similar confirmed and rejected matches are, which decides the still-open threshold, and the check-ins per day. The charts below use invented mock data.
+
+<img src="docs/assets/diagrams/metrics-mock.svg" alt="Mock metrics dashboard: precision over time, similarity of matches, check-ins per day, top nicknames" width="100%">
+
+The sweep command measures from which face size and JPEG quality a person is no longer recognized. These curves are mock data too.
+
+<img src="docs/assets/diagrams/resolution-sweep.svg" alt="Mock chart: recognition rate by face edge in px, one curve per JPEG quality" width="100%">
+
+## Try it
+
+1. `git clone https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize && cd ORCA-ML-CV-FaceRecognition-ORCAnize`
+2. `./orca.cmd` (Windows: `orca`). It needs Docker and starts the web UI with demo data. No camera is needed.
+3. Open http://localhost:8080.
+
+The full stack behind Caddy answers at http://orca.localhost/orcanize/. Setup for Linux, Raspberry Pi OS and Windows: [`docs/quicksetup.md`](docs/quicksetup.md).
+
+## How it is built
+
+Caddy is the only published port. The gateway serves `/api` with the modules members, checkin, calendar and ranking. The ML container reads the camera and publishes face events on an MQTT bus. Also drawn: [C1 context](docs/assets/diagrams/c1-context.svg), [C3 gateway](docs/assets/diagrams/c3-component.svg) and [C3 ML](docs/assets/diagrams/c3-component-ml.svg).
+
+<div align="center">
+<img src="docs/assets/diagrams/architecture.svg" alt="Architecture: member, Caddy, UI, gateway, ML, MQTT bus and PostgreSQL on a Raspberry Pi, depth camera feeding ML" width="90%">
+</div>
+
+Built with C# on .NET 10, ONNX Runtime (YuNet face detector, SFace embeddings), PostgreSQL, Mosquitto, Caddy and Docker Compose. The desktop window uses Photino.NET.
+
+## Status
+
+Prototype: project scaffold plus a recognition spike in `ml/inference` that works with a PC webcam. The depth camera is not here yet, and the Compose stack has not run on a Pi. Login and IAM come later through Kubernetes. Frontend polish is tracked in [issue #1](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/issues/1).
+
+## Docs
+
+- [Quick setup](docs/quicksetup.md): Linux, Raspberry Pi OS, Windows
+- [Reference](docs/reference.md): config, API, updates, repository layout
+- [Architecture](docs/architecture/c2-container.md): C1 to C3 diagrams
+- [Privacy](docs/01-privacy/consent.md): consent text and measures
+- [All docs](docs/index.md)
 
 ## License
 
-PolyForm Noncommercial 1.0.0 (`LICENSE`). Every source file carries a header with the GitHub name of its author. The license does not replace the consent of the people whose data is processed (`docs/01-privacy/`).
+PolyForm Noncommercial 1.0.0 (`LICENSE`). Every source file carries a header with the GitHub name of its author. The license does not replace the consent of the people whose data is processed.
 
 <p align="right"><img src="docs/assets/brand/orca-wordmark-50.png" alt="ORCA" width="120"></p>
