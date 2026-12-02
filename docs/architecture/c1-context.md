@@ -11,8 +11,8 @@ Who uses the ORCA Attendance Planner and which systems it talks to. Next level: 
 !include <C4/C4_Context>
 Person(member, "Member", "Has consented, is recognized, sees ranking and meetings")
 Person(guest, "Guest / External", "Signs in with the day code, reported separately")
-Person(mod, "Moderator / Admin", "Sets the day code, confirms attendance, resolves pseudonyms")
-System(system, "ORCA Attendance Planner", "Check-in via depth camera, meeting planning, ranking")
+Person(mod, "Moderator / Admin", "Sets the day code, confirms attendance, resolves nicknames (pseudonyms)")
+System(system, "ORCA Attendance Planner", "Organizes the weekly round: dates, check-in via depth camera, ranking")
 System_Ext(cam, "Depth camera", "USB, one device at the door")
 System_Ext(idp, "IAM (later)", "Optional, not present today")
 Rel(member, system, "uses", "HTTPS")

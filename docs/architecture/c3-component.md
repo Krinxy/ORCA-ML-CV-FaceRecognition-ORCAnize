@@ -15,7 +15,7 @@ Container_Boundary(gw, "Gateway (app/gateway)") {
   Component(router, "Router", "C#", "/api/health, /api/v1/<modul>")
   Component(auth, "AuthGuard", "C#", "Rolle: admin, moderator, member, guest, external")
   Component(registry, "ModuleRegistry", "C#", "resolves modules from config/config.yaml (embedded or container)")
-  Component(members, "Members", "C#", "Pseudonym, consent, deletion")
+  Component(members, "Members", "C#", "Pseudonym (nickname in the UI), consent, deletion")
   Component(checkin, "Checkin", "C#", "Face events, day code, confirmation")
   Component(calendar, "Calendar", "C#", "Slot search, groups, languages")
   Component(ranking, "Ranking", "C#", "HMAC pseudonym, evaluation")
