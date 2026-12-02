@@ -20,7 +20,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-AUTHOR = subprocess.run(["git", "config", "github.user"], capture_output=True, text=True).stdout.strip() or "UNSET-github.user"
+AUTHOR = subprocess.run(["git", "config", "github.user"], capture_output=True, text=True, check=False).stdout.strip() or "UNSET-github.user"
 OWNER = "ORCA - Open Robotic Club Ansbach"
 LEGAL = [
     "=============================================================================",
