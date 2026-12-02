@@ -15,6 +15,7 @@
 # Last modified:  2026-12-02
 # =============================================================================
 """
+
 import subprocess
 import sys
 from datetime import date
@@ -36,13 +37,24 @@ LEGAL = [
     "of this code, contact the author named below via GitHub.",
     "",
 ]
-PREFIXES = {".py": "#", ".cs": "//", ".js": "//", ".ts": "//", ".tsx": "//", ".java": "//", ".rs": "//", ".go": "//", ".c": "//", ".cpp": "//"}
+PREFIXES = {
+    ".py": "#",
+    ".cs": "//",
+    ".js": "//",
+    ".ts": "//",
+    ".tsx": "//",
+    ".java": "//",
+    ".rs": "//",
+    ".go": "//",
+    ".c": "//",
+    ".cpp": "//",
+}
 
 
 def header(prefix: str, today: str) -> str:
     lines = [*LEGAL, f"Author:         {AUTHOR}", f"Last modified:  {today}", LEGAL[0]]
     body = "\n".join(prefix + (" " + line if line else "") for line in lines) + "\n"
-    return f'"""\n{body}"""\n' if prefix == "#" else body
+    return f'"""\n{body}"""\n\n' if prefix == "#" else body
 
 
 def git_paths(check: bool) -> list[str]:
