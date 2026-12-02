@@ -1,0 +1,80 @@
+name: orca
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  proxy:
+    <<: *hardened
+    image: caddy:2-alpine
+    ports: ["443:443", "80:80"]
+    environment:
+      ORCA_HOST: ${ORCA_HOST:-:80}
+    volumes: ["./caddy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddydata:/data", "caddyconfig:/config"]
+    networks: [edge]
+    mem_limit: 64m
+    depends_on: [gateway, ui]
+
+  ui:
+    <<: *hardened
+    image: ${ORCA_REGISTRY:-}orca-ui:${ORCA_TAG:-dev}
+    build: ../../ui
+    tmpfs: ["/tmp"]
+    networks: [edge]
+
+  gateway:
+    <<: *hardened
+    image: ${ORCA_REGISTRY:-}orca-gateway:${ORCA_TAG:-dev}
+    build: ../../app/gateway
+    env_file: ../.env
+    volumes: ["..:/app/config:ro"]
+    networks: [edge, core]
+    mem_limit: 128m
+    depends_on: [db, bus]
+
+  ml:
+    <<: *hardened
+    image: ${ORCA_REGISTRY:-}orca-ml:${ORCA_TAG:-dev}
+    build: {context: ../.., dockerfile: ml/inference/Dockerfile}
+    env_file: ../.env
+    volumes: ["..:/app/config:ro", "../../data:/app/data:ro"]
+    devices: ["/dev/video0:/dev/video0"]
+    group_add: [video]
+    networks: [vision]
+    mem_limit: 768m
+    depends_on: [bus]
+
+  bus:
+    <<: *hardened
+    image: eclipse-mosquitto:2
+    volumes: ["./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"]
+    tmpfs: ["/mosquitto/data"]
+    networks: [core, vision]
+    mem_limit: 16m
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_DB: orca
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: ["dbdata:/var/lib/postgresql/data", "./postgres/init:/docker-entrypoint-initdb.d:ro"]
+    networks: [core]
+    mem_limit: 256m
+
+networks:
+  edge: {}
+  core: {internal: true}
+  vision: {internal: true}
+
+volumes:
+  dbdata: {}
+  caddydata: {}
+  caddyconfig: {}

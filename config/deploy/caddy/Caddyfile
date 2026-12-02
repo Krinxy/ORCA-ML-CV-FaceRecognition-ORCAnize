@@ -1,0 +1,16 @@
+# ORCA_HOST: ":80" = plain HTTP for local work (http://orca.localhost/orcanize/). A real domain turns on automatic HTTPS.
+{$ORCA_HOST::80} {
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+	redir / /orcanize/ 302
+
+	# /orcanize/api/... reaches the gateway as /api/...
+	handle /orcanize/api/* {
+		uri strip_prefix /orcanize
+		reverse_proxy gateway:8080
+	}
+	# /orcanize/... reaches the UI as /...
+	handle_path /orcanize/* {
+		reverse_proxy ui:3000
+	}
+}
