@@ -15,6 +15,8 @@ Goal: see how well the model recognizes people, and use the answers to choose th
 - Only numbers and pseudonyms are stored, never images (`privacy.store_images: false`).
 - The person confirms for themselves. A rejection counts as a wrong match, "not enrolled" counts as an impostor sample.
 - Few labels give a wide error bar. The dashboard must show the number of labels next to every metric.
+- Meetings are at most 2 per calendar week, so counts and trends are per calendar week (KW), not per day.
+- Only embeddings are stored, never images, so there is no list of recent check-ins. The check-in screen shows only an anonymous count.
 - Dashboard access: the Dashboard tab of the web app, for members with an account, ranking stays pseudonymized (`privacy.ranking`).
 
 ## Contracts (drafts)

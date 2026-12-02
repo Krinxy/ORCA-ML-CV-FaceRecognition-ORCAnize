@@ -13,7 +13,7 @@ Person(user, "User", "Member, guest, moderator, admin")
 System_Ext(cam, "Depth camera", "USB")
 System_Boundary(pi, "Raspberry Pi") {
   Container(proxy, "Caddy", "Caddy", "TLS, rate limit, only published port")
-  Container(ui, "UI", "ui/web, Vite + React", "Web app with the tabs Home, Check-in, Dates, Ranking, Dashboard")
+  Container(ui, "UI", "ui/web, Vite + React", "Web app with the tabs Home, Check-in, Dates, Dashboard")
   Container(gw, "Gateway", "C# / app/gateway", "Entry /api, auth, registry; modules members, checkin, calendar, ranking embedded")
   Container(ml, "ML", "C# ONNX Runtime / ml/", "Detection, embedding, liveness; bus access only")
   ContainerQueue(bus, "Bus", "Mosquitto MQTT", "face_event, checkin_event")

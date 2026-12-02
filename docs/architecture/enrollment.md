@@ -4,7 +4,7 @@
 
 1. The camera sees a face below the threshold. `ml` keeps its vector in memory as a pending enrollment (`enrollment.pending_ttl_minutes`, default 15) and publishes an `unknown_face` event with a one-time token.
 2. The check-in screen at the door shows "new here?" and a QR code with `https://<host>/join/<token>`.
-3. The registration page exists only for that person and only for `enrollment.token_ttl_minutes` (default 15), after that the link is dead and the vector is gone. The phone opens the prefilled form: pseudonym (chosen by the person, no real name), course group, language, the two consents (recognition, ranking), and the day code from the moderator (`enrollment.require_meeting_code`).
+3. The registration page exists only for that person and only for `enrollment.token_ttl_minutes` (default 15), after that the link is dead and the vector is gone. The phone opens the prefilled form: pseudonym (chosen by the person, no real name), course group, language, the two consents (recognition, ranking), and the day code from the moderator (`enrollment.require_meeting_code`). The day code and the other check-in rules are described under "Meeting rules" in `docs/reference.md`.
 4. On submit the members service creates the member, the pending vector moves into the gallery, the token is burned. Without consent or after the time limit the vector is discarded.
 5. `ask_second_view: true`: the check-in screen then asks to turn the head to the side, a second vector is added.
 6. Admin or moderator can confirm or remove the new member on the first check-in.
