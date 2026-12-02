@@ -11,7 +11,7 @@
 ## Hooks
 
 - `pre-commit`: author, header, no data/models in git, UTF-8/LF, YAML, ruff, gitleaks, `dotnet format`, build, tests. Writes `output/reports/latest-commit.md`.
-- `pre-push`: everything above plus the Docker image build. A push is blocked until all of it is green. Report: `output/reports/latest-push.md`.
+- `pre-push`: everything above plus the tests of all projects. A push is blocked until all of it is green. The CI builds and scans the images; set `ORCA_CHECK_IMAGES=1` to build them locally before a push. Report: `output/reports/latest-push.md`.
 
 The threshold in `config/params.yaml` is `null` on purpose: without a value only the similarity is shown, no decision is made.
 
