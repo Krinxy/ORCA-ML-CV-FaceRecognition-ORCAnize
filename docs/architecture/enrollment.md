@@ -1,18 +1,18 @@
 # Enrollment (QR flow)
 
-`dotnet run -- enroll <pseudonym> webcam` is only a developer shortcut to test the model on a PC. The real flow:
+`dotnet run -- enroll <pseudonym> webcam` is only a developer shortcut to test the model on a PC. The real flow. The UI calls the pseudonym "your nickname", this page keeps "pseudonym" as the technical term.
 
 1. The camera sees a face below the threshold. `ml` keeps its vector in memory as a pending enrollment (`enrollment.pending_ttl_minutes`, default 15) and publishes an `unknown_face` event with a one-time token.
-2. The display at the door shows "new here?" and a QR code with `https://<host>/join/<token>`.
+2. The check-in screen at the door shows "new here?" and a QR code with `https://<host>/join/<token>`.
 3. The registration page exists only for that person and only for `enrollment.token_ttl_minutes` (default 15), after that the link is dead and the vector is gone. The phone opens the prefilled form: pseudonym (chosen by the person, no real name), course group, language, the two consents (recognition, ranking), and the day code from the moderator (`enrollment.require_meeting_code`).
 4. On submit the members service creates the member, the pending vector moves into the gallery, the token is burned. Without consent or after the time limit the vector is discarded.
-5. `ask_second_view: true`: the display then asks to turn the head to the side, a second vector is added.
+5. `ask_second_view: true`: the check-in screen then asks to turn the head to the side, a second vector is added.
 6. Admin or moderator can confirm or remove the new member on the first check-in.
 
 ## Handover of the event
 
 1. `ml` publishes `unknown_face` (schema in `contracts/internal/v1/unknown_face.json`) on the bus topic `bus.topics.unknown_face`. It carries the token, never the vector or an image.
-2. The members service subscribes, stores only the SHA-256 of the token with its expiry (a database leak gives no valid link) and tells the display (server-sent events or websocket) to show the QR code.
+2. The members service subscribes, stores only the SHA-256 of the token with its expiry (a database leak gives no valid link) and tells the check-in screen (server-sent events or websocket) to show the QR code.
 3. The phone opens the link. The page calls `GET /api/v1/members/join/<token>` and gets the prefill (`contracts/external/v1/join_prefill.json`): expiry, suggested language from the browser, meeting date, whether a day code is needed. Nothing personal is prefilled, because nothing personal is known yet.
 4. `POST /api/v1/members/join/<token>` sends the form. The service checks the token and the rate limit, creates the member and hands the pending vector over to the gallery.
 
