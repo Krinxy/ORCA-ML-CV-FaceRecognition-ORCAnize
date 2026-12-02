@@ -1,0 +1,193 @@
+# ORCA main configuration. Secrets never go here: only the NAME of an environment variable (*_env), values live in config/.env.
+# Other files: params.yaml (ML hyperparameters), routing.yaml (Caddy), network.yaml (docker networks, hardening), deploy/ (compose).
+
+# environment: dev | prod. dev = local work, prod = the Raspberry Pi.
+environment: dev
+# mode: mock | live. mock = file/webcam source and test data, live = the real depth camera.
+mode: mock
+# debug: true | false. true = verbose logs only. Hardening is never relaxed by this flag.
+debug: false
+
+# secrets: where secret VALUES come from. This file only holds the NAME of a secret (*_env), like a reference to AWS Secrets Manager.
+# provider: env | file | aws. env = environment variables, falls back to config/.env (not in git). file = docker/kubernetes secret files in file_dir.
+# aws = AWS Secrets Manager (not implemented yet, same interface). Code asks the SecretManager class, never reads .env itself.
+secrets:
+  provider: env
+  env_file: config/.env
+  file_dir: /run/secrets
+
+deployment:
+  # target: server (the Pi) | local (this PC).
+  target: server
+  # method: ci | flux. ci = a workflow deploys the tagged image to the Pi. flux = GitOps, needs Kubernetes (k3s), heavy on a Pi. Undecided.
+  method: ci
+  # rollback: previous_tag = redeploy the previous image tag together with its model hash.
+  rollback: previous_tag
+
+launcher:
+  # runtime: compose | systemd. compose = docker compose runs everything. systemd = a unit starts the compose project at boot (daemon).
+  runtime: compose
+  restart: unless-stopped
+  health_interval_seconds: 30
+
+# Service registry. The gateway resolves modules from here.
+# deploy: embedded (runs inside the gateway process, cheapest) | container (own container, scale or isolate it later).
+# enabled: true | false switches a module without code changes.
+services:
+  gateway:  {language: csharp, deploy: container, port: 8080, route: /api}
+  members:  {language: csharp, deploy: embedded, enabled: true, route: /api/v1/members}
+  checkin:  {language: csharp, deploy: embedded, enabled: true, route: /api/v1/checkin}
+  calendar: {language: csharp, deploy: embedded, enabled: true, route: /api/v1/calendar}
+  ranking:  {language: csharp, deploy: embedded, enabled: true, route: /api/v1/ranking}
+  ml:       {language: csharp, deploy: container, enabled: true, port: 8090}  # internal only, never routed
+
+bus:
+  # type: mqtt | rabbitmq. mqtt (Mosquitto, about 5 MB RAM) is the default, rabbitmq is heavy for a Pi. Swap via registry, no code change.
+  type: mqtt
+  host: bus
+  port: 1883
+  user_env: BUS_USER
+  password_env: BUS_PASSWORD
+  topics:
+    face_event: orca/v1/ml/face_event
+    checkin_event: orca/v1/checkin/event
+    unknown_face: orca/v1/ml/unknown_face
+
+database:
+  # engine: postgres | mariadb | sqlite. sqlite only for a PoC. To move the database elsewhere change host/port only.
+  engine: postgres
+  host: db
+  port: 5432
+  name: orca
+  user_env: DB_USER
+  password_env: DB_PASSWORD
+  # sslmode: require | disable. Keep require outside of the internal docker network.
+  sslmode: require
+
+ml:
+  # cameras: one entry per camera. Add a second entry if one depth view is not enough.
+  # source: webcam | file | realsense. webcam = PC or Pi camera, file = image files (tests), realsense = depth SDK (pending hardware).
+  # device: Linux /dev/video0 | Windows 0 (camera index). Ignored for source file.
+  # capture_fps = what the hardware delivers (about 30). infer_fps = frames sent to the network (about 5). Tune when the hardware is here.
+  cameras:
+    - {id: door, source: webcam, device: /dev/video0, depth: true, capture_fps: 30, infer_fps: 5}
+  # runtime: onnx | torchsharp. onnx = ONNX Runtime (imported models or exported ones). torchsharp = custom nets in C# (arm64 export unverified).
+  runtime: onnx
+  # onnx.threads: keep low on the Pi (few cores, little RAM). Raise on the PC.
+  onnx: {threads: 2}
+  # gallery_file: PoC store for enrolled vectors (no images, gitignored). The members service and the database replace it.
+  gallery_file: data/gallery.json
+  # models: files never live in git. They are fetched on deploy and verified (sha256, size).
+  # max_mb: placeholder until the Pi RAM is known. Startup fails if a file is larger.
+  models:
+    dir: data/models
+    store_url_env: MODEL_STORE_URL
+    max_mb: 50
+  # detector: finds the face and 5 landmarks for alignment (runs through OpenCV DNN). enabled: true | false (false = centre crop, only for tests).
+  # source: imported (downloaded, pretrained) | custom (trained by us). url: where `fetch-models` downloads it (https only). sha256: null = not pinned yet, pin it before deploying.
+  # YuNet 2023mar, MIT license (opencv_zoo).
+  detector:
+    {name: yunet, source: imported, enabled: true, score_threshold: 0.9, file: detector.onnx, sha256: 8F2383E4DD3CFBB4553EA8718107FC0423210DC964F9F4280604804ED2552FA4, url: "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"}
+  # embedder.approach: rgb | rgbd | depth_geometry | fusion. To swap a model change file/sha256 below, enrolled people must then be re-enrolled.
+  embedder: {approach: rgb, dim: 128}
+  approaches:
+    # SFace 2021dec (MobileFaceNet, 128-d, 112x112, 38 MB), Apache-2.0 (opencv_zoo). Expects aligned RGB 0..255, so preprocess mean 0, std 1.
+    # Lighter option: face_recognition_sface_2021dec_int8bq.onnx in the same folder. Swap = change file/url/sha256/preprocess, then run fetch-models.
+    rgb:
+      {source: imported, file: embedder_rgb.onnx, sha256: 0BA9FBFA01B5270C96627C4EF784DA859931E02F04419C829E83484087C34E79, url: "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx", preprocess: {mean: 0, std: 1}}
+    rgbd: {source: custom, file: embedder_rgbd.onnx, sha256: null}
+    depth_geometry: {source: custom, file: embedder_depth.onnx, sha256: null}
+    fusion: {members: [rgb, depth_geometry]}
+  # classifier.kind: cosine | softmax. Threshold and all other hyperparameters live in config/params.yaml.
+  classifier: {kind: cosine}
+  # liveness: true | false. Uses depth against photo spoofing.
+  liveness: {enabled: true}
+  # enroll: images are processed in memory only. 2 images plus augmentation is a hypothesis, validate in the PoC.
+  enroll: {min_images: 2, views: [front, side]}
+  # training: false | true. true only with public datasets or explicitly consenting members (docs/architecture/ml-pipeline.md).
+  training: {enabled: false}
+
+# enrollment: how a new person gets registered. The camera sees an unknown face, the display shows a QR code, the phone opens a prefilled form.
+# mode: qr | admin. qr = self registration through the QR code (default). admin = a moderator creates the member by hand in the UI.
+# pending_ttl_minutes: how long the unknown face vector stays in memory waiting for the form (15, adjust freely). Without consent it is discarded, never stored.
+# require_meeting_code: true = the form also asks for the day code set by the moderator, so nobody outside can register.
+# token_ttl_minutes: the QR link works once and the page expires after this time (15, adjust freely).
+# join_base_url: the QR code points to <join_base_url>/<token>.
+enrollment:
+  mode: qr
+  pending_ttl_minutes: 15
+  token_ttl_minutes: 15
+  join_base_url: https://orca.local/join
+  require_meeting_code: true
+  # rate_limit: protects the registration page. A device is the pair IP + a random cookie id, both only stored as an HMAC (pepper from pepper_env), never raw.
+  # max_per_window registrations per device inside window_minutes, then blocked for block_minutes (cooldown), then it recovers by itself.
+  # ip_max_per_window: generous limit per IP against cleared cookies. Keep it high, the whole club shares one WLAN IP.
+  # No browser fingerprinting (canvas, fonts, ...): it is hard to justify under GDPR and not needed here.
+  rate_limit: {max_per_window: 5, ip_max_per_window: 30, window_minutes: 60, block_minutes: 30, pepper_env: DEVICE_PEPPER}
+  fields: [pseudonym, course_group, language, consent_recognition, consent_ranking]
+  ask_second_view: true
+
+# feedback: the display after the door asks "is this you?" so we can see how well the model hits (dashboard in the UI).
+# phase: calibration | live. calibration = every recognition is confirmed or rejected on the display, answers become labels (similarity + yes/no, never images)
+# and decide the threshold in params.yaml. live = ask only when the similarity is below ask_below_similarity (null = never ask).
+feedback:
+  phase: calibration
+  confirm_on_display: true
+  ask_below_similarity: null
+  retention_days: 90
+
+# dashboard: what the UI shows (members with access). precision = confirmed / asked, threshold_curve = FAR and FRR over the threshold from the labels.
+dashboard:
+  metrics: [precision, rejected_rate, similarity_histogram, per_person, threshold_curve]
+
+privacy:
+  store_images: false
+  train_on_member_data: false
+  consent_required: true
+  embedding_retention_days: 365
+  ranking:
+    # pseudonymize: true | false. true = ranking shows an HMAC pseudonym instead of a name.
+    pseudonymize: true
+    pepper_env: RANKING_PEPPER
+  real_names:
+    # store: false = members register with a pseudonym only. visible_to: only these roles can resolve a pseudonym.
+    store: false
+    visible_to: [admin, moderator]
+
+auth:
+  # mode: client = client-based accounts. SSO/IAM can be added later behind the same interface.
+  mode: client
+  # guest = invited visitor, external = other club or university. Both are shown separately in the attendance list.
+  roles: [admin, moderator, member, guest, external]
+  # languages: per member and per group, the calendar uses them to form language groups.
+  languages: [de, en, zh]
+  meeting_code:
+    set_by: [moderator, admin]
+    length: 6
+    valid_hours: 6
+    max_attempts: 5
+  attendance_confirm_by: [admin, moderator]
+  session_secret_env: SESSION_SECRET
+
+calendar:
+  lookahead_days: 28
+  # groups: course groups whose timetables are matched to free slots.
+  groups: [KIK, AKI, APR, AWM, WIN]
+  max_slots_per_week: 2
+  # founder_role_required: true = a founder must be free for a slot.
+  founder_role_required: true
+
+resilience:
+  backup: {enabled: true, keep: 14, target_env: BACKUP_TARGET}
+  retry: {attempts: 3, backoff_seconds: 2}
+  watchdog: {enabled: true, interval_seconds: 30}
+
+update:
+  # webhook_secret_env: NAME of the secret that signs the CI webhook (HMAC-SHA256, header X-Hub-Signature-256). The webhook only records the newest tag.
+  webhook_secret_env: UPDATE_WEBHOOK_SECRET
+  # The updater executable on the Pi applies a tag: pull, up, health check, rollback to the previous tag on failure.
+  compose_file: config/deploy/compose.yaml
+  env_file: config/.env
+  health_url: http://127.0.0.1/orcanize/api/health
+  health_timeout_seconds: 60
+  state_file: data/updater.state

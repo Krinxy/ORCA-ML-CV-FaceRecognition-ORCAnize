@@ -1,0 +1,15 @@
+proxy:
+  engine: caddy
+  listen_port: 443
+  http_redirect_port: 80
+  # server_name: local name (orca.localhost, path /orcanize) or the public domain.
+  server_name: orca.localhost
+  # tls: automatic with a real domain (ORCA_HOST), plain HTTP on orca.localhost.
+  rate_limit: {requests_per_second: 10, burst: 20}
+  max_body_mb: 5
+
+routes:
+  - {path: /orcanize/, upstream: ui, port: 3000}
+  - {path: /orcanize/api/, upstream: gateway, port: 8080}
+
+# routes: path -> upstream container. bus, db and ml are never routed and never published to the host.

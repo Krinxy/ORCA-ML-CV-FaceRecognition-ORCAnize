@@ -1,0 +1,24 @@
+# exposure: lan | public. public requires a certificate from a trusted CA and a host firewall.
+exposure: lan
+
+networks:
+  edge: {internal: false, members: [proxy, ui, gateway]}
+  core: {internal: true, members: [gateway, db, bus]}
+  vision: {internal: true, members: [ml, bus]}
+
+published_ports:  # host ports; everything not listed stays inside docker
+  - {service: proxy, host: 443, container: 443}
+  - {service: proxy, host: 80, container: 80}
+
+# camera: device passthrough to the ml container only, never privileged. Linux: /dev/video0. On Windows or macOS Docker cannot pass USB cameras, run ml natively there.
+camera:
+  service: ml
+  devices: [/dev/video0]
+  group_add: [video]
+
+container_hardening:
+  user: nonroot
+  read_only_rootfs: true
+  cap_drop: [ALL]
+  no_new_privileges: true
+  limits: {proxy: {mem_mb: 32}, gateway: {mem_mb: 128}, db: {mem_mb: 256}, bus: {mem_mb: 16}, ml: {mem_mb: 768}}  # placeholders until Pi RAM is known
