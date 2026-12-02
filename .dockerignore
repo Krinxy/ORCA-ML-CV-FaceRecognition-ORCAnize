@@ -8,3 +8,6 @@ output
 datasets
 ml/data
 ml/runs
+ui/web/node_modules
+ui/web/dist
+ui/web/coverage
