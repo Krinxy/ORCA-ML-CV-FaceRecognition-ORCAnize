@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Display</title><link rel="stylesheet" href="style.css"></head>
+<body><main class="center"><header><a href="index.html">ORCA</a><nav><a href="checkin.html">Check-in</a><a href="termine.html">Termine</a><a href="display.html">Display</a><a href="ranking.html">Ranking</a><a href="dashboard.html">Dashboard</a></nav><span class="badge">Mock, erfundene Daten</span></header>
+<section id="known" class="card"><h1>Hallo <span id="n">a3f9</span>, bist du das?</h1>
+<div class="actions"><button onclick="show('Danke, bestätigt')">Ja</button><button class="ghost" onclick="show('Danke, notiert: falsch')">Nein</button><button class="ghost" onclick="show('Danke, du bist noch nicht eingetragen')">Noch nicht eingetragen</button></div></section>
+<section id="unknown" class="card" hidden><h1>Neu hier?</h1><div class="qr" role="img" aria-label="QR-Platzhalter"></div><p>Scanne den Code, der Link gilt 15 Minuten.</p></section>
+<h2 id="msg" aria-live="polite"></h2>
+<p><button class="ghost" onclick="toggle()">Mock: bekannt / unbekannt</button></p></main>
+<script>function show(t){document.getElementById('msg').textContent=t}function toggle(){for(const id of['known','unknown']){const e=document.getElementById(id);e.hidden=!e.hidden}}</script>
+<script src="version.js"></script></body></html>

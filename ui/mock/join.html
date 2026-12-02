@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Registrierung</title><link rel="stylesheet" href="style.css"></head>
+<body><main style="max-width:30rem"><header><a href="index.html">ORCA</a><nav><a href="checkin.html">Check-in</a><a href="termine.html">Termine</a><a href="display.html">Display</a><a href="ranking.html">Ranking</a><a href="dashboard.html">Dashboard</a></nav><span class="badge">Mock, erfundene Daten</span></header>
+<h1>Willkommen im Pod</h1>
+<p>Dieser Link gilt noch <b id="t">15:00</b> Minuten und nur für dich.</p>
+<form class="card" onsubmit="alert('MOCK: Registrierung gesendet');return false">
+<label>Pseudonym (kein Klarname)<input required maxlength="30" autocomplete="off"></label>
+<label>Kursgruppe<select><option>KIK</option><option>AKI</option><option>APR</option><option>AWM</option><option>WIN</option></select></label>
+<label>Sprache<select><option>de</option><option>en</option><option>zh</option></select></label>
+<label>Tagescode vom Moderator<input required inputmode="numeric" maxlength="6" autocomplete="off"></label>
+<label class="chk"><input type="checkbox" required>Ich willige in die Gesichtserkennung für den Check-in ein.</label>
+<label class="chk"><input type="checkbox">Mein Pseudonym darf in der Rangliste erscheinen.</label>
+<button class="full">Registrieren</button>
+</form></main>
+<script>let s=900;setInterval(()=>{s=Math.max(0,s-1);document.getElementById('t').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)</script>
+<script src="version.js"></script></body></html>
