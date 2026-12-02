@@ -1,0 +1,57 @@
+<Solution>
+  <Folder Name="/app/" />
+  <Folder Name="/app/gateway/">
+    <Project Path="app/gateway/Orca.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/app/gateway/tests/">
+    <Project Path="app/gateway/tests/Gateway.Tests.csproj" />
+  </Folder>
+  <Folder Name="/app/services/" />
+  <Folder Name="/app/services/calendar/">
+    <Project Path="app/services/calendar/Orca.Calendar.csproj" />
+  </Folder>
+  <Folder Name="/app/services/calendar/tests/">
+    <Project Path="app/services/calendar/tests/Calendar.Tests.csproj" />
+  </Folder>
+  <Folder Name="/app/services/checkin/">
+    <Project Path="app/services/checkin/Orca.Checkin.csproj" />
+  </Folder>
+  <Folder Name="/app/services/checkin/tests/">
+    <Project Path="app/services/checkin/tests/Checkin.Tests.csproj" />
+  </Folder>
+  <Folder Name="/app/services/members/">
+    <Project Path="app/services/members/Orca.Members.csproj" />
+  </Folder>
+  <Folder Name="/app/services/members/tests/">
+    <Project Path="app/services/members/tests/Members.Tests.csproj" />
+  </Folder>
+  <Folder Name="/app/services/ranking/">
+    <Project Path="app/services/ranking/Orca.Ranking.csproj" />
+  </Folder>
+  <Folder Name="/app/services/ranking/tests/">
+    <Project Path="app/services/ranking/tests/Ranking.Tests.csproj" />
+  </Folder>
+  <Folder Name="/app/updater/">
+    <Project Path="app/updater/Orca.Updater.csproj" />
+  </Folder>
+  <Folder Name="/app/updater/tests/">
+    <Project Path="app/updater/tests/Updater.Tests.csproj" />
+  </Folder>
+  <Folder Name="/config/" />
+  <Folder Name="/config/lib/">
+    <Project Path="config/lib/Orca.Config.csproj" />
+  </Folder>
+  <Folder Name="/config/lib/tests/">
+    <Project Path="config/lib/tests/Config.Tests.csproj" />
+  </Folder>
+  <Folder Name="/ui/desktop/">
+    <Project Path="ui/desktop/Orca.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/ml/" />
+  <Folder Name="/ml/inference/">
+    <Project Path="ml/inference/OrcaInference.csproj" />
+  </Folder>
+  <Folder Name="/ml/tests/">
+    <Project Path="ml/tests/Inference.Tests/Inference.Tests.csproj" />
+  </Folder>
+</Solution>
