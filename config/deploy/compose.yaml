@@ -21,7 +21,7 @@ services:
   ui:
     <<: *hardened
     image: ${ORCA_REGISTRY:-}orca-ui:${ORCA_TAG:-dev}
-    build: ../../ui
+    build: {context: ../.., dockerfile: ui/Dockerfile}
     tmpfs: ["/tmp"]
     networks: [edge]
 

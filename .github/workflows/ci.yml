@@ -43,7 +43,7 @@ jobs:
     strategy:
       matrix:
         image:
-          - {name: orca-ui, file: ui/Dockerfile, context: ui}
+          - {name: orca-ui, file: ui/Dockerfile, context: .}
           - {name: orca-gateway, file: app/gateway/Dockerfile, context: .}
           - {name: orca-ml, file: ml/inference/Dockerfile, context: .}
     steps:
