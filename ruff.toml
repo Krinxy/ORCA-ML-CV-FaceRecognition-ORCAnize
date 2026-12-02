@@ -1,0 +1,2 @@
+# Python is only for tools/ and ml/. Same line length as .editorconfig and the hooks.
+line-length = 140
