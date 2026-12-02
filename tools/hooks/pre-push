@@ -1,0 +1,17 @@
+#!/bin/sh
+cd "$(git rev-parse --show-toplevel)" || exit 1
+kind=push
+. tools/hooks/lib.sh
+
+tracked=$(git ls-files)
+check_author
+check_header "all tracked files" "--check"
+check_data "$tracked"
+check_encoding "$tracked"
+check_yaml "$(echo "$tracked" | grep -E '\.ya?ml$')"
+check_python "$(echo "$tracked" | grep -E '\.py$')"
+check_dotnet_format
+check_dotnet_build
+check_dotnet_test
+check_docker
+finish

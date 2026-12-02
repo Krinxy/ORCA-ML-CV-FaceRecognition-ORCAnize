@@ -1,0 +1,19 @@
+#!/bin/sh
+cd "$(git rev-parse --show-toplevel)" || exit 1
+kind=commit
+. tools/hooks/lib.sh
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+check_author
+check_header staged ""
+check_data "$staged"
+check_encoding "$staged"
+check_yaml "$(echo "$staged" | grep -E '\.ya?ml$')"
+check_python "$(echo "$staged" | grep -E '\.py$')"
+check_secrets
+if echo "$staged" | grep -qE '\.(cs|csproj|props)$|^\.editorconfig$'; then
+  check_dotnet_format
+  check_dotnet_build
+  check_dotnet_test
+fi
+finish
