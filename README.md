@@ -76,7 +76,7 @@ The camera frame goes through the YuNet face detector. The face is cropped, alig
 
 The Dashboard tab counts how often a confirmed match was right (precision) and how often people answer No (rejected rate). It also shows how similar confirmed and rejected matches are, which decides the still-open threshold, and the check-ins per calendar week (KW). The charts below use invented mock data.
 
-<img src="docs/assets/diagrams/metrics-mock.svg" alt="Mock metrics dashboard: precision over time, similarity of matches, check-ins per week, top nicknames" width="100%">
+<img src="docs/assets/screenshots/dashboard.png" alt="Dashboard tab with demo data: precision per calendar week, similarity of matches with the open threshold, confirmed and rejected, check-ins per calendar week" width="100%">
 
 The sweep command measures from which face size and JPEG quality a person is no longer recognized. These curves are mock data too.
 

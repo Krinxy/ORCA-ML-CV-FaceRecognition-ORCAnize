@@ -84,7 +84,7 @@ The `rgb` approach is the one that runs today (`ml.embedder.approach`). `rgbd`, 
 
 The dashboard metrics are listed in `dashboard.metrics` (`config/config.yaml`). The two charts below use invented data. The sweep is the `sweep` command and `evaluate.sweep` in `config/params.yaml`.
 
-<img src="assets/diagrams/metrics-mock.svg" alt="Mock metrics dashboard with invented data" width="100%">
+<img src="assets/screenshots/dashboard.png" alt="Dashboard tab with demo data" width="100%">
 
 <img src="assets/diagrams/resolution-sweep.svg" alt="Mock chart: recognition rate by face edge in px, one curve per JPEG quality" width="100%">
 
@@ -101,7 +101,7 @@ The dashboard metrics are listed in `dashboard.metrics` (`config/config.yaml`). 
 | File | Source |
 | --- | --- |
 | `assets/diagrams/c1-context.svg`, `c2-container.svg`, `c3-component.svg`, `c3-component-ml.svg` | PlantUML (C4 stdlib) in `architecture/puml/`, theme in `orca-theme.puml`. The same blocks are in `architecture/c1-context.md`, `c2-container.md`, `c3-component.md` |
-| `assets/diagrams/architecture.svg`, `recognition-pipeline.svg`, `banner.svg`, `checkin-flow.svg`, `registration-flow.svg`, `privacy-dataflow.svg`, `update-flow.svg`, `metrics-mock.svg`, `resolution-sweep.svg` | Hand-drawn SVG. `metrics-mock.svg` and `resolution-sweep.svg` show planned charts with invented data |
+| `assets/diagrams/architecture.svg`, `recognition-pipeline.svg`, `banner.svg`, `checkin-flow.svg`, `registration-flow.svg`, `privacy-dataflow.svg`, `update-flow.svg`, `resolution-sweep.svg` | Hand-drawn SVG. `resolution-sweep.svg` shows a planned chart with invented data |
 
 Render the C4 diagrams locally with a pinned image (no remote includes, no public server):
 
