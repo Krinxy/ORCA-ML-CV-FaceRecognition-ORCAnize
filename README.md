@@ -5,7 +5,7 @@
 **Run your club's weekly round: dates, sign-up, and check-in at the door by camera.**
 
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-1195A4?style=flat-square&labelColor=0B1A2E)](LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0B1A2E&color=1195A4)](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/actions/workflows/ci.yml)
+[![CI](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/actions/workflows/ci.yml)
 ![arm64 ready](https://img.shields.io/badge/arm64-ready-1195A4?style=flat-square&labelColor=0B1A2E)
 ![Docker](https://img.shields.io/badge/docker-compose-1195A4?style=flat-square&labelColor=0B1A2E&logo=docker&logoColor=F5F6F3)
 ![.NET 10](https://img.shields.io/badge/.NET-10-1195A4?style=flat-square&labelColor=0B1A2E&logo=dotnet&logoColor=F5F6F3)
