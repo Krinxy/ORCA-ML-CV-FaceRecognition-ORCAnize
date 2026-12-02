@@ -33,7 +33,7 @@ check_data() {
   step "no training data, models or large files"
   for f in $1; do
     [ -f "$f" ] || continue
-    case "$f" in docs/assets/*|*.gitkeep) continue ;; esac
+    case "$f" in docs/assets/*|ui/*/brand/*|*.gitkeep) continue ;; esac
     case "$f" in
       *.onnx|*.pt|*.pth|*.safetensors|*.ckpt|*.h5|*.npy|*.npz|*.jpg|*.jpeg|*.png|*.bmp|*.mp4|*.avi|data/*|datasets/*|models/*|ml/data/*|ml/runs/*)
         bad "$f is data or a model; keep it out of git (see docs/architecture/ml-pipeline.md)" ;;
