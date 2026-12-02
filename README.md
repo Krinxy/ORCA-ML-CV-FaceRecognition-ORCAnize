@@ -34,7 +34,7 @@ ORCA (Open Robotics Club Ansbach) is a robotics club in Ansbach. Its members mee
 
 - **Plan it.** The calendar matches course timetables to free slots, and members sign up.
 - **Walk in.** The camera at the door recognises you, the screen asks "Is this you?", and one tap checks you in.
-- **Join on the spot.** An unknown face is dropped at once. The screen shows a QR code, and the newcomer picks a nickname, gives consent and enters the day code the moderator set.
+- **Join on the spot.** An unknown face is dropped at once. The screen shows a QR code, and the newcomer picks a nickname, gives consent and enters the meeting code word that only people at the meeting know.
 - **See who came.** Attendance counts per calendar week, a ranking by nickname on the Dates page, and a dashboard that shows how often the recognition was right.
 - **Stay in control.** Members appear by nickname only. Only admin and moderator can resolve one. Deleting your data is part of the design, in the UI and over the API.
 - **Run it on a Pi or a PC.** One Docker Compose stack for a Raspberry Pi (arm64) in the club room, no cloud account. The web UI also opens in a desktop window on Windows, Linux and macOS.
@@ -56,13 +56,13 @@ The web app has four tabs: Home, Check-in, Dates (with the ranking) and Dashboar
 <table>
 <tr>
 <td width="33%"><img src="docs/assets/screenshots/checkin-unknown.png" alt="Check-in page with an unknown face" width="100%"><br><b>Unknown face</b><br>Dropped at once, QR code offered.</td>
-<td width="33%"><img src="docs/assets/screenshots/checkin-add.png" alt="QR code for registering a new member" width="100%"><br><b>Join by QR</b><br>Your nickname, consent, day code.</td>
+<td width="33%"><img src="docs/assets/screenshots/checkin-add.png" alt="QR code for registering a new member" width="100%"><br><b>Join by QR</b><br>Your nickname, consent, code word.</td>
 <td width="33%"><img src="docs/assets/screenshots/dates.png" alt="Calendar with meeting slots" width="100%"><br><b>Dates and ranking</b><br>Sign up, see who comes most.</td>
 </tr>
 <tr>
 <td width="33%"><img src="docs/assets/screenshots/network.png" alt="Network view of the recognition pipeline" width="100%"><br><b>Network view</b><br>How the recognition is built.</td>
 <td width="33%"><img src="docs/assets/screenshots/dashboard.png" alt="Dashboard with recognition metrics" width="100%"><br><b>Quality dashboard</b><br>How often the match was right.</td>
-<td width="33%"><img src="docs/assets/screenshots/pi-checkin.png" alt="Check-in view for the 800 by 480 Pi screen" width="100%"><br><b>Pi screen</b><br>Sized for the Pi screen.</td>
+<td width="33%"><img src="docs/assets/screenshots/pi-checkin.png" alt="Check-in view for the 800 by 480 Pi screen" width="100%"><br><b>Pi screen</b><br>The same check-in at 800 x 480.</td>
 </tr>
 </table>
 
@@ -102,7 +102,7 @@ Built with C# on .NET 10, ONNX Runtime (YuNet face detector, SFace embeddings), 
 
 ## Status
 
-Prototype: project scaffold plus a recognition spike in `ml/inference` that works with a PC webcam. The depth camera is not here yet, and the Compose stack has not run on a Pi. Login and IAM come later through Kubernetes. Frontend polish is tracked in [issue #1](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/issues/1).
+Prototype: the web UI runs with demo data, plus a project scaffold and a recognition spike in `ml/inference` that works with a PC webcam. The depth camera is not here yet, and the Compose stack has not run on a Pi. Login and IAM come later through Kubernetes. Frontend polish is tracked in [issue #1](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/issues/1).
 
 ## Docs
 
