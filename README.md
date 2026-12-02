@@ -100,7 +100,7 @@ Built with C# on .NET 10, ONNX Runtime (YuNet face detector, SFace embeddings), 
 
 ## Status
 
-Prototype: the web UI runs with demo data, plus a project scaffold and a recognition spike in `ml/inference` that works with a PC webcam. The depth camera is not here yet, and the Compose stack has not run on a Pi. Login and IAM come later through Kubernetes. Frontend polish is tracked in [issue #1](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/issues/1).
+CI runs on every push to main: secrets scan, Ruff, .NET format and tests, and a build plus Trivy scan of the UI, gateway and ML images. Prototype: the web UI runs with demo data, plus a project scaffold and a recognition spike in `ml/inference` that works with a PC webcam. The depth camera is not here yet, and the Compose stack has not run on a Pi. Login and IAM come later through Kubernetes. Frontend polish is tracked in [issue #1](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/issues/1).
 
 ## Docs
 
