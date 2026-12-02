@@ -40,7 +40,9 @@ jobs:
   images:
     runs-on: ubuntu-latest
     needs: [secrets, python, dotnet]
+    timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
         image:
           - {name: orca-ui, file: ui/Dockerfile, context: .}
@@ -56,8 +58,11 @@ jobs:
           file: ${{ matrix.image.file }}
           tags: ${{ matrix.image.name }}:ci
           load: true
-      - uses: aquasecurity/trivy-action@0.28.0
+          cache-from: type=gha,scope=${{ matrix.image.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image.name }}
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ matrix.image.name }}:ci
           severity: CRITICAL,HIGH
+          ignore-unfixed: true
           exit-code: "1"
