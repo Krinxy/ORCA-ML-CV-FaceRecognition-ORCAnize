@@ -15,4 +15,4 @@
 
 The threshold in `config/params.yaml` is `null` on purpose: without a value only the similarity is shown, no decision is made.
 
-Open until the hardware arrives: Pi model and RAM, camera type, memory limits.
+Test hardware: see `hardware.md`. Open: memory limits, 64-bit OS.

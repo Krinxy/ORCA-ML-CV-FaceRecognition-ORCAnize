@@ -6,7 +6,8 @@
 4. `architecture/ml-pipeline.md` and `architecture/ml-dotnet.md` ML stages and .NET plan
 5. `architecture/c1-context.md`, `c2-container.md`, `c3-component.md` PlantUML
 6. `quicksetup.md` getting started
-7. `reference.md` platforms, config files, API, contracts, updates, diagrams, repository layout
+7. `hardware.md` test hardware (Pi 4, 2 GB, RealSense D430, touch display)
+8. `reference.md` platforms, config files, API, contracts, updates, diagrams, repository layout
 
 The web app lives in `ui/web` (Vite + React) with the tabs Home, Check-in, Dates and Dashboard (Dates also shows the ranking). The docs say "pseudonym" as the technical term, the UI says "your nickname". ORCAnize organizes the weekly round: dates and check-in.
 
