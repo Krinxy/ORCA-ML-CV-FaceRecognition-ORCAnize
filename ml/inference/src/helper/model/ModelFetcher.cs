@@ -47,7 +47,11 @@ public class ModelFetcher(Settings settings)
         {
             source.CopyTo(sink);
         }
-        var actual = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(temp)));
+        string actual;
+        using (var downloadedModel = File.OpenRead(temp))
+        {
+            actual = Convert.ToHexString(SHA256.HashData(downloadedModel));
+        }
         if (new FileInfo(temp).Length > maxMb * 1024 * 1024 || (sha256 is not null && !actual.Equals(sha256, StringComparison.OrdinalIgnoreCase)))
         {
             File.Delete(temp);

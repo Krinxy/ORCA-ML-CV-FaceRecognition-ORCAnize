@@ -16,6 +16,7 @@
 import { CalendarDays, ChartColumn, House, ScanFace, type LucideIcon } from 'lucide-react'
 import type { RouteId } from '../useHashRoute'
 import { asset } from '../asset'
+import { DesktopControlStrip } from './DesktopControlStrip'
 
 interface Tab {
   id: RouteId
@@ -34,7 +35,7 @@ export function TabBar({ route }: { route: RouteId }) {
   return (
     <header className="tabbar on-navy">
       <div className="tabbar__in">
-        <a className="tabbar__logo" href="#/home" aria-label="ORCA home">
+        <a className="tabbar__logo" href="#/home" aria-label="Orcanize home">
           <img src={asset('brand/orca-signet-light.png')} width={36} height={36} alt="" />
         </a>
         <nav aria-label="Main menu">
@@ -49,6 +50,7 @@ export function TabBar({ route }: { route: RouteId }) {
             ))}
           </ul>
         </nav>
+        <DesktopControlStrip />
       </div>
     </header>
   )

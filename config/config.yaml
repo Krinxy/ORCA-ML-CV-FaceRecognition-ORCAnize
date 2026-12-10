@@ -3,8 +3,8 @@
 
 # environment: dev | prod. dev = local work, prod = the Raspberry Pi.
 environment: dev
-# mode: mock | live. mock = file/webcam source and test data, live = the real depth camera.
-mode: mock
+# mode: mock | live. live = use the configured camera and local ML pipeline.
+mode: live
 # debug: true | false. true = verbose logs only. Hardening is never relaxed by this flag.
 debug: false
 
@@ -25,10 +25,23 @@ deployment:
   rollback: previous_tag
 
 launcher:
-  # runtime: compose | systemd. compose = docker compose runs everything. systemd = a unit starts the compose project at boot (daemon).
-  runtime: compose
+  # runtime: exe for this local desktop app; compose/systemd are future deployment options.
+  runtime: exe
   restart: unless-stopped
   health_interval_seconds: 30
+
+desktop:
+  logging:
+    minimum_level: Warning
+  api:
+    host: 127.0.0.1
+    port: 0
+    frame_path: /api/v1/ml/frame
+    events_path: /api/v1/ml/events
+    enroll_path: /api/v1/ml/enroll
+    diagnostics_path: /api/v1/desktop/diagnostics
+    shutdown_path: /api/v1/desktop/shutdown
+    max_frame_mb: 2
 
 # Service registry. The gateway resolves modules from here.
 # deploy: embedded (runs inside the gateway process, cheapest) | container (own container, scale or isolate it later).
@@ -70,11 +83,17 @@ ml:
   # device: Linux /dev/video0 | Windows 0 (camera index). Ignored for source file.
   # capture_fps = what the hardware delivers (about 30). infer_fps = frames sent to the network (about 5). Tune when the hardware is here.
   cameras:
-    - {id: door, source: webcam, device: /dev/video0, depth: true, capture_fps: 30, infer_fps: 5}
+    - id: door
+      source: webcam
+      device: /dev/video0
+      depth: true
+      capture_fps: 30
+      infer_fps: 5
   # runtime: onnx | torchsharp. onnx = ONNX Runtime (imported models or exported ones). torchsharp = custom nets in C# (arm64 export unverified).
   runtime: onnx
   # onnx.threads: keep low on the Pi (few cores, little RAM). Raise on the PC.
-  onnx: {threads: 2}
+  onnx:
+    threads: 2
   # gallery_file: PoC store for enrolled vectors (no images, gitignored). The members service and the database replace it.
   gallery_file: data/gallery.json
   # models: files never live in git. They are fetched on deploy and verified (sha256, size).
@@ -85,27 +104,56 @@ ml:
     max_mb: 50
   # detector: finds the face and 5 landmarks for alignment (runs through OpenCV DNN). enabled: true | false (false = centre crop, only for tests).
   # source: imported (downloaded, pretrained) | custom (trained by us). url: where `fetch-models` downloads it (https only). sha256: null = not pinned yet, pin it before deploying.
-  # YuNet 2023mar, MIT license (opencv_zoo).
+  # YuNet 2023mar, MIT license (opencv model, mirrored by the OpenCV org on Hugging Face).
   detector:
-    {name: yunet, source: imported, enabled: true, score_threshold: 0.9, file: detector.onnx, sha256: 8F2383E4DD3CFBB4553EA8718107FC0423210DC964F9F4280604804ED2552FA4, url: "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"}
+    name: yunet
+    source: imported
+    enabled: true
+    score_threshold: 0.9
+    file: detector.onnx
+    sha256: 8F2383E4DD3CFBB4553EA8718107FC0423210DC964F9F4280604804ED2552FA4
+    url: "https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx?download=true"
   # embedder.approach: rgb | rgbd | depth_geometry | fusion. To swap a model change file/sha256 below, enrolled people must then be re-enrolled.
-  embedder: {approach: rgb, dim: 128}
+  embedder:
+    approach: rgb
+    dim: 128
   approaches:
     # SFace 2021dec (MobileFaceNet, 128-d, 112x112, 38 MB), Apache-2.0 (opencv_zoo). Expects aligned RGB 0..255, so preprocess mean 0, std 1.
     # Lighter option: face_recognition_sface_2021dec_int8bq.onnx in the same folder. Swap = change file/url/sha256/preprocess, then run fetch-models.
     rgb:
-      {source: imported, file: embedder_rgb.onnx, sha256: 0BA9FBFA01B5270C96627C4EF784DA859931E02F04419C829E83484087C34E79, url: "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx", preprocess: {mean: 0, std: 1}}
-    rgbd: {source: custom, file: embedder_rgbd.onnx, sha256: null}
-    depth_geometry: {source: custom, file: embedder_depth.onnx, sha256: null}
-    fusion: {members: [rgb, depth_geometry]}
+      source: imported
+      file: embedder_rgb.onnx
+      sha256: 0BA9FBFA01B5270C96627C4EF784DA859931E02F04419C829E83484087C34E79
+      url: "https://huggingface.co/opencv/face_recognition_sface/resolve/main/face_recognition_sface_2021dec.onnx?download=true"
+      preprocess:
+        mean: 0
+        std: 1
+    rgbd:
+      source: custom
+      file: embedder_rgbd.onnx
+      sha256: null
+    depth_geometry:
+      source: custom
+      file: embedder_depth.onnx
+      sha256: null
+    fusion:
+      members:
+        - rgb
+        - depth_geometry
   # classifier.kind: cosine | softmax. Threshold and all other hyperparameters live in config/params.yaml.
-  classifier: {kind: cosine}
+  classifier:
+    kind: cosine
   # liveness: true | false. Uses depth against photo spoofing.
-  liveness: {enabled: true}
-  # enroll: images are processed in memory only. 2 images plus augmentation is a hypothesis, validate in the PoC.
-  enroll: {min_images: 2, views: [front, side]}
+  liveness:
+    enabled: true
+  # enroll: live captures are processed in memory; only the resulting embeddings are stored.
+  enroll:
+    min_images: 1
+    views:
+      - front
   # training: false | true. true only with public datasets or explicitly consenting members (docs/architecture/ml-pipeline.md).
-  training: {enabled: false}
+  training:
+    enabled: false
 
 # enrollment: how a new person gets registered. The camera sees an unknown face, the display shows a QR code, the phone opens a prefilled form.
 # mode: qr | admin. qr = self registration through the QR code (default). admin = a moderator creates the member by hand in the UI.

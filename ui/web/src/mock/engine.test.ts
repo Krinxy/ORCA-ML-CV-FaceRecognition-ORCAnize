@@ -25,13 +25,16 @@ describe('detectionsAt', () => {
     expect(kinds).toEqual(['known', 'unknown'])
   })
 
-  it('shows a pseudonym and similarity only for known faces', () => {
+  it('shows a pseudonym and similarity for matches and candidates', () => {
     for (let tick = 0; tick < SCENES.length * TICKS_PER_SCENE; tick++) {
       for (const d of detectionsAt(tick)) {
         if (d.kind === 'known') {
           expect(d.pseudonym).toMatch(/^[a-z0-9]{4}$/)
           expect(d.similarity).toBeGreaterThan(0.8)
           expect(d.similarity).toBeLessThan(1)
+        } else if (d.kind === 'candidate') {
+          expect(d.pseudonym).toBeDefined()
+          expect(d.similarity).toBeLessThan(0.8)
         } else {
           expect(d.pseudonym).toBeUndefined()
           expect(d.similarity).toBeUndefined()

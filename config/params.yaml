@@ -1,28 +1,39 @@
-# ML hyperparameters. Decide values from evaluation results (ml/pipeline/07-evaluate), never from guessing.
+# Initial recognition cutoff requested for live check-in; tune against the held-out split.
 recognition:
-  # threshold: cosine similarity from 0 to 1. null = placeholder, no decision is made, only the similarity is shown.
-  gallery: {max_prototypes: 5, update_min_similarity: null, update_requires_confirm: true}  # embeddings of each scan are clustered into the member's prototypes; update only on confident and confirmed matches, never from guests
-  threshold: null  # cosine similarity cutoff; decided after evaluation on the test split, never guessed
+  gallery:
+    max_prototypes: 5
+    update_min_similarity: null
+    update_requires_confirm: true
+  threshold: 0.8  # cosine similarity cutoff; matches below this remain candidates for user confirmation
   unknown_policy: new_person
 
 data:
   # split.strategy: identity_disjoint (by person, correct) | random (leaks identities, do not use).
   sources: []  # public datasets (license checked) and members who gave the extra training consent
-  split: {strategy: identity_disjoint, train: 0.7, val: 0.15, test: 0.15, seed: 42}  # split by person, never by image
+  split:
+    strategy: identity_disjoint
+    train: 0.7
+    val: 0.15
+    test: 0.15
+    seed: 42
 
 preprocess:
   detect_align: true
   size: [112, 112]
-  normalize: {mean: 127.5, std: 128.0}  # common default for face embedders, verify per model
+  normalize:
+    mean: 127.5
+    std: 128.0  # common default for face embedders, verify per model
 
 augment:
-  enabled: true
+  enabled: true  # Used only by the optional training path; embedding-only evaluation skips it.
   rotate_deg: 15
   brightness: 0.3
   blur_prob: 0.2
   flip: true
   occlusion_prob: 0.1
-  negatives: {enabled: true, ratio: 1.0}  # impostor faces for open-set rejection
+  negatives:
+    enabled: true
+    ratio: 1.0  # impostor faces for open-set rejection
 
 train:
   # head: arcface | softmax. softmax needs retraining for each new member, arcface-style heads give better embeddings.
@@ -38,6 +49,13 @@ extract:
   batch_size: 16
 
 evaluate:
-  metrics: [far, frr, eer, rank1, unknown_rejection]
+  metrics:
+    - far
+    - frr
+    - eer
+    - rank1
+    - unknown_rejection
   target_far: 0.001
-  sweep: {sizes: [112, 96, 80, 64, 48, 32, 24, 16], jpeg_quality: [95, 75, 50, 30, 10]}  # face edge in px and JPEG quality: from which size or compression the person is no longer recognized
+  sweep:
+    sizes: [112, 96, 80, 64, 48, 32, 24, 16]
+    jpeg_quality: [95, 75, 50, 30, 10]  # Face edge in px and JPEG quality are future evaluation sweeps.

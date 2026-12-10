@@ -13,30 +13,125 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { TAKEN_TEXT, validate } from './CreateForm'
+import { faceBoxToStageBox, useMlInference } from './useMlInference'
 
 const user = () => userEvent.setup()
 
 beforeEach(() => {
   window.location.hash = '#/checkin'
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 const known = () => screen.getByRole('button', { name: /a3f9, 9\d percent match/ })
+const candidate = () => screen.getByRole('button', { name: /Candidate domi/ })
 const unknown = () => screen.getByRole('button', { name: /Unknown face/ })
 
+async function openCandidateSheet() {
+  vi.useFakeTimers()
+  render(<App />)
+  act(() => vi.advanceTimersByTime(1200 * 4))
+  vi.useRealTimers()
+  const u = user()
+  await u.click(candidate())
+  return { dialog: screen.getByRole('dialog', { name: 'Is that you, domi?' }), user: u }
+}
+
 describe('stage', () => {
+  it('maps a detected face box into the cropped camera preview', () => {
+    const box = faceBoxToStageBox(
+      { x: 0.25, y: 0.25, width: 0.5, height: 0.5 },
+      { videoWidth: 640, videoHeight: 480, clientWidth: 1280, clientHeight: 720 },
+    )
+    expect(box?.cx).toBeCloseTo(50, 3)
+    expect(box?.top).toBeCloseTo(16.6667, 3)
+    expect(box?.w).toBeCloseTo(50, 3)
+    expect(box?.h).toBeCloseTo(66.6667, 3)
+  })
+
   it('shows simulated detections with nickname, similarity and an unknown face', () => {
     render(<App />)
     expect(known()).toHaveTextContent(/a3f9/)
     expect(known()).toHaveTextContent(/9\d % match/)
     expect(unknown()).toHaveTextContent('Unknown')
-    expect(screen.getByText('No image is stored. Unknown faces are discarded.')).toBeInTheDocument()
+    expect(screen.getByText('Frames are not stored. Face vectors are saved only with consent.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Manual check-in' })).toBeInTheDocument()
+  })
+
+  describe('local ML configuration', () => {
+    it('uses the configured local routes and inference interval', async () => {
+      class TestEventSource {
+        static latest: TestEventSource | null = null
+        onopen: (() => void) | null = null
+        onerror: (() => void) | null = null
+        onmessage: ((message: MessageEvent<string>) => void) | null = null
+        close = vi.fn()
+
+        constructor(readonly url: string) {
+          TestEventSource.latest = this
+        }
+      }
+
+      vi.stubGlobal('EventSource', TestEventSource)
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          mode: 'live',
+          framePath: '/api/local/frame',
+          eventsPath: '/api/local/events',
+          enrollPath: '/api/local/enroll',
+          diagnosticsPath: '/api/local/diagnostics',
+          shutdownPath: '/api/local/shutdown',
+          intervalMs: 250,
+          maxFrameBytes: 4096,
+        }),
+      }))
+      const setInterval = vi.spyOn(window, 'setInterval')
+      const videoRef = { current: null }
+      const { result, unmount } = renderHook(() => useMlInference(videoRef, true))
+
+      await waitFor(() => expect(TestEventSource.latest?.url).toBe('/api/local/events'))
+      await waitFor(() => expect(TestEventSource.latest?.onopen).toEqual(expect.any(Function)))
+      expect(setInterval).toHaveBeenCalledWith(expect.any(Function), 250)
+      act(() => TestEventSource.latest?.onopen?.())
+      await waitFor(() => expect(result.current.state).toBe('waiting'))
+      act(() => TestEventSource.latest?.onmessage?.({
+        data: JSON.stringify({
+          faces: [
+            {
+              eventId: 'event-1',
+              pseudonym: null,
+              candidatePseudonym: 'anna',
+              similarity: 0.91,
+              capturedAt: '2026-12-10T12:00:00Z',
+              camera: 'door',
+              faceBox: { x: 0.2, y: 0.1, width: 0.3, height: 0.4 },
+            },
+            {
+              eventId: 'event-2',
+              pseudonym: 'ben',
+              candidatePseudonym: null,
+              similarity: 0.88,
+              capturedAt: '2026-12-10T12:00:00Z',
+              camera: 'door',
+              faceBox: { x: 0.6, y: 0.1, width: 0.2, height: 0.3 },
+            },
+          ],
+        }),
+      } as MessageEvent<string>))
+      await waitFor(() => expect(result.current.faceEvent?.candidatePseudonym).toBe('anna'))
+      expect(result.current.faceEvents).toHaveLength(2)
+      unmount()
+      expect(TestEventSource.latest?.close).toHaveBeenCalledOnce()
+    })
   })
 
   it('shows only an anonymous count, never a list of people at the door', () => {
@@ -92,15 +187,11 @@ describe('network view', () => {
   })
 })
 
-describe('known face: "Is that you?"', () => {
-  it('confirms with Yes, counts the check-in and records feedback', async () => {
+describe('recognition confidence threshold', () => {
+  it('checks in immediately for a high-confidence match', async () => {
     const u = user()
     render(<App />)
     await u.click(known())
-    const dialog = screen.getByRole('dialog', { name: 'Is that you, a3f9?' })
-    expect(within(dialog).getByRole('button', { name: 'No' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Not registered yet' })).toBeInTheDocument()
-    await u.click(within(dialog).getByRole('button', { name: 'Yes' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('status')).toHaveTextContent('You are checked in, a3f9.')
     expect(screen.getByText(/Checked in today:/)).toHaveTextContent('Checked in today: 6')
@@ -110,41 +201,36 @@ describe('known face: "Is that you?"', () => {
     const u = user()
     render(<App />)
     await u.click(known())
-    await u.click(screen.getByRole('button', { name: 'Yes' }))
     await u.click(known())
-    await u.click(screen.getByRole('button', { name: 'Yes' }))
     expect(screen.getByRole('status')).toHaveTextContent('a3f9, you are already checked in today. See you at the next meeting.')
     expect(screen.getByText(/Checked in today:/)).toHaveTextContent('Checked in today: 6')
   })
 
-  it('records No and "Not registered yet" without checking in', async () => {
-    const u = user()
-    render(<App />)
-    await u.click(known())
-    await u.click(screen.getByRole('button', { name: 'No' }))
-    expect(screen.getByRole('status')).toHaveTextContent('not a3f9')
-    await u.click(known())
-    await u.click(screen.getByRole('button', { name: 'Not registered yet' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Ask a moderator')
+  it('asks about a low-confidence candidate and offers profile creation when it is not them', async () => {
+    const { dialog, user: u } = await openCandidateSheet()
+    expect(within(dialog).getByText(/closest match is domi with 72 % similarity/)).toBeInTheDocument()
+    await u.click(within(dialog).getByRole('button', { name: 'Not you? Create profile' }))
+    expect(screen.getByRole('dialog', { name: 'New here? Pick your nickname' })).toBeInTheDocument()
     expect(screen.getByText(/Checked in today:/)).toHaveTextContent('Checked in today: 5')
   })
 
+  it('checks in when the person confirms a low-confidence candidate', async () => {
+    const { dialog, user: u } = await openCandidateSheet()
+    await u.click(within(dialog).getByRole('button', { name: "Yes, that's me" }))
+    expect(screen.getByRole('status')).toHaveTextContent('You are checked in, domi.')
+    expect(screen.getByText(/Checked in today:/)).toHaveTextContent('Checked in today: 6')
+  })
+
   it('closes on Escape and returns focus', async () => {
-    const u = user()
-    render(<App />)
-    known().focus()
-    await u.click(known())
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    const { dialog, user: u } = await openCandidateSheet()
+    expect(dialog).toBeInTheDocument()
     await u.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(known()).toHaveFocus()
+    expect(candidate()).toHaveFocus()
   })
 
   it('traps focus inside the dialog', async () => {
-    const u = user()
-    render(<App />)
-    await u.click(known())
-    const dialog = screen.getByRole('dialog')
+    const { dialog, user: u } = await openCandidateSheet()
     for (let i = 0; i < 8; i++) {
       await u.tab()
       expect(dialog).toContainElement(document.activeElement as HTMLElement)
@@ -154,9 +240,7 @@ describe('known face: "Is that you?"', () => {
   })
 
   it('closes when the backdrop is clicked', async () => {
-    const u = user()
-    render(<App />)
-    await u.click(known())
+    const { user: u } = await openCandidateSheet()
     await u.click(document.querySelector('.overlay__scrim') as HTMLElement)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -206,7 +290,7 @@ describe('unknown face: "New here?"', () => {
     await u.click(within(dialog).getByLabelText('zh'))
     await u.type(within(dialog).getByLabelText('Meeting code word'), 'ab-12cd34')
     expect(within(dialog).getByLabelText('Meeting code word')).toHaveValue('ab12cd')
-    await u.click(within(dialog).getByLabelText(/I agree that ORCA stores/))
+    await u.click(within(dialog).getByLabelText(/I agree that live mode stores/))
     await u.click(within(dialog).getByLabelText(/Show my nickname in the ranking/))
     await u.click(within(dialog).getByRole('button', { name: 'Create nickname' }))
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -263,7 +347,7 @@ describe('manual check-in (+)', () => {
     await u.type(screen.getByLabelText('Your nickname'), 'robo9')
     await u.selectOptions(screen.getByLabelText('Course group'), 'APR')
     await u.type(screen.getByLabelText('Meeting code word'), 'zx81qw')
-    await u.click(screen.getByLabelText(/I agree that ORCA stores/))
+    await u.click(screen.getByLabelText(/I agree that live mode stores/))
     await u.click(screen.getByRole('button', { name: 'Create nickname' }))
     expect(screen.getByRole('status')).toHaveTextContent('Welcome, robo9')
   })
@@ -284,9 +368,45 @@ describe('camera: live and mock', () => {
     expect(screen.queryByLabelText('Live camera preview')).toBeNull()
   })
 
-  it('starts the local preview, keeps the simulated boxes on top and stops it again', async () => {
+  it('only detects and requests the local camera after entering Check-in', async () => {
     const getUserMedia = vi.fn(async () => stream)
     vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia } })
+    vi.stubGlobal('EventSource', undefined)
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+      ok: true,
+      headers: { get: () => 'application/json' },
+      json: async () => url === '/api/v1/ml/config'
+        ? {
+          mode: 'live',
+          framePath: '/api/v1/ml/frame',
+          eventsPath: '/api/v1/ml/events',
+          enrollPath: '/api/v1/ml/enroll',
+          diagnosticsPath: '/api/v1/desktop/diagnostics',
+          shutdownPath: '/api/v1/desktop/shutdown',
+          intervalMs: 200,
+          maxFrameBytes: 2097152,
+        }
+        : { current: 'desktop', latest: 'desktop', available: false },
+    })))
+    HTMLMediaElement.prototype.play = vi.fn(async () => undefined)
+    window.location.hash = '#/home'
+    render(<App />)
+    expect(getUserMedia).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalledWith('/api/v1/ml/config')
+
+    act(() => {
+      window.location.hash = '#/checkin'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(await screen.findByLabelText('Live camera preview')).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledWith('/api/v1/ml/config')
+    expect(getUserMedia).toHaveBeenCalledOnce()
+  })
+
+  it('starts the local preview without displaying simulated detections and stops it again', async () => {
+    const getUserMedia = vi.fn(async () => stream)
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia } })
+    vi.stubGlobal('EventSource', undefined)
     HTMLMediaElement.prototype.play = vi.fn(async () => undefined)
     const u = user()
     render(<App />)
@@ -294,13 +414,10 @@ describe('camera: live and mock', () => {
     expect(getUserMedia).toHaveBeenCalledWith({ video: { facingMode: 'user' }, audio: false })
     expect(await screen.findByLabelText('Live camera preview')).toBeInTheDocument()
     expect(liveButton()).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('Simulated detection on live video')).toBeInTheDocument()
-    expect(screen.getByText('Live video stays on this device. Nothing is recorded or uploaded.')).toBeInTheDocument()
-    // The full flow works with the camera feed behind the boxes.
-    expect(known()).toHaveClass('face--live')
-    await u.click(unknown())
-    expect(screen.getByRole('dialog', { name: 'New here? Pick your nickname' })).toBeInTheDocument()
-    await u.keyboard('{Escape}')
+    expect(screen.getByText('Local ML pipeline')).toBeInTheDocument()
+    expect(screen.getByText('The local ML service is only available in the desktop app.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Unknown face/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /a3f9, 9\d percent match/ })).toBeNull()
     await u.click(screen.getByRole('button', { name: 'Stop camera' }))
     expect(screen.queryByLabelText('Live camera preview')).toBeNull()
     expect(track.stop).toHaveBeenCalled()

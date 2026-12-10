@@ -32,6 +32,61 @@ public sealed class FaceAligner(Settings settings) : IDisposable
     private Size inputSize;
 
     public Mat? Align(Mat frame)
+        => Align(frame, out _, out _);
+
+    public Mat? Align(Mat frame, out Rect? faceBox, out int faceCount)
+    {
+        faceBox = null;
+        using var faces = Detect(frame);
+        faceCount = faces.Rows;
+        if (faces.Rows == 0)
+        {
+            return null;
+        }
+
+        var best = Enumerable.Range(0, faces.Rows).MaxBy(row => faces.At<float>(row, 2) * faces.At<float>(row, 3));
+        var aligned = AlignFace(frame, faces, best, out var bounds);
+        if (aligned is not null)
+        {
+            faceBox = bounds;
+        }
+
+        return aligned;
+    }
+
+    public IReadOnlyList<AlignedFace> AlignAll(Mat frame)
+    {
+        using var faces = Detect(frame);
+        var faceCount = faces.Rows;
+        var alignedFaces = new List<AlignedFace>(faceCount);
+        var completed = false;
+        try
+        {
+            for (var row = 0; row < faceCount; row++)
+            {
+                var aligned = AlignFace(frame, faces, row, out var bounds);
+                if (aligned is not null)
+                {
+                    alignedFaces.Add(new AlignedFace(aligned, bounds));
+                }
+            }
+
+            completed = true;
+            return alignedFaces;
+        }
+        finally
+        {
+            if (!completed)
+            {
+                foreach (var alignedFace in alignedFaces)
+                {
+                    alignedFace.Image.Dispose();
+                }
+            }
+        }
+    }
+
+    private Mat Detect(Mat frame)
     {
         if (detector is null || frame.Size() != inputSize)
         {
@@ -40,18 +95,30 @@ public sealed class FaceAligner(Settings settings) : IDisposable
             detector = FaceDetectorYN.Create(modelPath, string.Empty, inputSize, scoreThreshold);
         }
         using var faces = new Mat();
-        detector.Detect(frame, faces);
-        if (faces.Rows == 0)
+        (detector ?? throw new InvalidOperationException("Face detector initialization failed.")).Detect(frame, faces);
+        return faces.Clone();
+    }
+
+    private static Mat? AlignFace(Mat frame, Mat faces, int row, out Rect faceBox)
+    {
+        var left = Math.Clamp((int)Math.Floor(faces.At<float>(row, 0)), 0, frame.Cols - 1);
+        var top = Math.Clamp((int)Math.Floor(faces.At<float>(row, 1)), 0, frame.Rows - 1);
+        var right = Math.Clamp((int)Math.Ceiling(faces.At<float>(row, 0) + faces.At<float>(row, 2)), left + 1, frame.Cols);
+        var bottom = Math.Clamp((int)Math.Ceiling(faces.At<float>(row, 1) + faces.At<float>(row, 3)), top + 1, frame.Rows);
+        faceBox = new Rect(left, top, right - left, bottom - top);
+        var landmarks = Enumerable.Range(0, 5).Select(i => new Point2f(faces.At<float>(row, 4 + (2 * i)), faces.At<float>(row, 5 + (2 * i)))).ToArray();
+        using var transform = Cv2.EstimateAffinePartial2D(InputArray.Create(landmarks), InputArray.Create(Template));
+        if (transform is null)
         {
             return null;
         }
-        var best = Enumerable.Range(0, faces.Rows).MaxBy(row => faces.At<float>(row, 2) * faces.At<float>(row, 3));
-        var landmarks = Enumerable.Range(0, 5).Select(i => new Point2f(faces.At<float>(best, 4 + (2 * i)), faces.At<float>(best, 5 + (2 * i)))).ToArray();
-        using var transform = Cv2.EstimateAffinePartial2D(InputArray.Create(landmarks), InputArray.Create(Template)) ?? throw new NoFaceException();
-        var aligned = new Mat();
+
+        using var aligned = new Mat();
         Cv2.WarpAffine(frame, aligned, transform, new Size(112, 112));
-        return aligned;
+        return aligned.Clone();
     }
 
     public void Dispose() => detector?.Dispose();
 }
+
+public sealed record AlignedFace(Mat Image, Rect? Bounds);

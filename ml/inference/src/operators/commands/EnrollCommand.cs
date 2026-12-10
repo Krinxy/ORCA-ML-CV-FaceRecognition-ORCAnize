@@ -23,14 +23,34 @@ public class EnrollCommand(Context context) : ICommand
         using var camera = context.Camera(source, files);
         var gallery = context.Store.Load(context.Embedder.Id, out var stale);
         Console.WriteLine(stale ? "Model changed since last enrollment: old vectors dropped, everyone must re-enroll." : "");
-        foreach (var instruction in (string[])["Enrollment 1/2: look straight into the camera.", "Enrollment 2/2: turn your head to the side."])
+        var imageCount = (int)(context.Settings.Num("ml", "enroll", "min_images") ?? 1);
+        if (imageCount < 1)
         {
-            Context.Prompt(instruction, source);
+            throw new InvalidOperationException("ml.enroll.min_images must be at least 1.");
+        }
+        var views = context.Settings.Get("ml", "enroll", "views") as IList<object>;
+        for (var index = 0; index < imageCount; index++)
+        {
+            Context.Prompt(EnrollmentInstruction(index, imageCount, views), source);
             using var frame = camera.Capture();
-            gallery.Enroll(name, context.Embed(frame));
+            using var face = context.Align(frame);
+            var vector = context.EmbedAligned(face);
+            gallery.Enroll(name, vector);
+            Console.WriteLine($"Frame {frame.Width}x{frame.Height} -> face input {face.Width}x{face.Height} -> SFace embedding {vector.Length}D; image discarded.");
         }
         context.Store.Save(gallery, context.Embedder.Id);
-        Console.WriteLine($"Enrolled {name}. Images discarded, only vectors stored.");
+        Console.WriteLine($"Enrolled {name}. {imageCount} embedding(s) stored; captured images discarded.");
         return 0;
+    }
+
+    private static string EnrollmentInstruction(int index, int count, IList<object>? views)
+    {
+        var view = views is not null && index < views.Count ? views[index]?.ToString() : null;
+        return view switch
+        {
+            "front" => $"Enrollment {index + 1}/{count}: look straight into the camera.",
+            "side" => $"Enrollment {index + 1}/{count}: turn your head to the side.",
+            _ => $"Enrollment {index + 1}/{count}: look at the camera.",
+        };
     }
 }

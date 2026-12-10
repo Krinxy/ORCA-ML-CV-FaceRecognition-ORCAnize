@@ -15,32 +15,27 @@
 // =============================================================================
 import { Button } from '../components/Button'
 import { Sheet } from '../components/Sheet'
-import type { Answer } from '../mock/log'
 
 interface Props {
   pseudonym: string
   similarity?: number
-  onAnswer: (answer: Answer) => void
+  onConfirm: () => void
+  onNotYou: () => void
   onClose: () => void
 }
 
-export function KnownSheet({ pseudonym, similarity, onAnswer, onClose }: Props) {
+export function CandidateSheet({ pseudonym, similarity, onConfirm, onNotYou, onClose }: Props) {
   return (
     <Sheet title={`Is that you, ${pseudonym}?`} onClose={onClose}>
       <p className="mute">
-        The camera matched you to this nickname{similarity ? ` with ${Math.round(similarity * 100)} % similarity` : ''}. Your answer helps us tune
-        the model.
+        The closest match is {pseudonym}{similarity === undefined ? '' : ` with ${Math.round(similarity * 100)} % similarity`}.
+        If this is not you, create your own profile.
       </p>
       <div className="answers">
-        <Button size="lg" onClick={() => onAnswer('yes')}>
-          Yes
+        <Button size="lg" onClick={onConfirm}>
+          Yes, that's me
         </Button>
-        <Button size="lg" variant="ghost" onClick={() => onAnswer('no')}>
-          No
-        </Button>
-        <Button size="lg" variant="ghost" onClick={() => onAnswer('unregistered')}>
-          Not registered yet
-        </Button>
+        <Button size="lg" variant="ghost" onClick={onNotYou}>Not you? Create profile</Button>
       </div>
     </Sheet>
   )

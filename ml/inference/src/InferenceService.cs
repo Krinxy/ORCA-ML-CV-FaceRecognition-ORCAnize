@@ -19,13 +19,13 @@ using Orca.Inference.Model;
 
 namespace Orca.Inference;
 
-public class InferenceService
+public static class InferenceService
 {
     public static int Main(string[] args)
     {
         if (args.Length == 0)
         {
-            Console.Error.WriteLine("usage: enroll <name> [source] [files] | recognize [source] [files] | sweep [source] [files] | list | forget <name>");
+            Console.Error.WriteLine("usage: enroll <name> [source] [files] | recognize [source] [files] | camera-loop [source] [interval-ms] [files...] | sweep [source] [files] | list | forget <name>");
             return 2;
         }
         if (args[0] == "selftest")
@@ -41,6 +41,7 @@ public class InferenceService
             ["list"] = new ListCommand(context),
             ["forget"] = new ForgetCommand(context),
             ["fetch-models"] = new FetchModelsCommand(context),
+            ["camera-loop"] = new CameraLoopCommand(context),
         };
         try
         {

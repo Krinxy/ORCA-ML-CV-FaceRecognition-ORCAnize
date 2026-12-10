@@ -36,18 +36,28 @@ function Silhouette() {
 export function DetectionBox({ detection, silhouette, onPick }: Props) {
   const { kind, pseudonym, similarity, box } = detection
   const known = kind === 'known'
+  const candidate = kind === 'candidate'
+  const identified = known || candidate
   const label = known
-    ? `${pseudonym}, ${Math.round((similarity ?? 0) * 100)} percent match. Confirm who you are.`
-    : 'Unknown face. Tap to join.'
+    ? `${pseudonym}, ${Math.round((similarity ?? 0) * 100)} percent match. Tap to check in.`
+    : candidate
+      ? `Candidate ${pseudonym}, ${Math.round((similarity ?? 0) * 100)} percent similarity. Confirm who you are.`
+      : 'Unknown face. Tap to join.'
+  const style = {
+    left: `${box.cx}%`,
+    top: `${box.top}%`,
+    '--h': box.h,
+    ...(box.w === undefined ? {} : { '--w': box.w }),
+  } as CSSProperties
   return (
-    <button type="button" className={`face face--${kind}${silhouette ? '' : ' face--live'}`} style={{ left: `${box.cx}%`, top: `${box.top}%`, '--h': box.h } as CSSProperties}
+    <button type="button" className={`face face--${kind}${silhouette ? '' : ' face--live'}`} style={style}
       aria-label={label} onClick={() => onPick(detection)}>
       {silhouette && <Silhouette />}
       <span className="face__label" aria-hidden="true">
-        {known ? <Check size={18} strokeWidth={3} /> : <CircleHelp size={18} strokeWidth={3} />}
+        {identified ? <Check size={18} strokeWidth={3} /> : <CircleHelp size={18} strokeWidth={3} />}
         <span>
-          <b>{known ? pseudonym : 'Unknown'}</b>
-          <small>{known ? `${Math.round((similarity ?? 0) * 100)} % match` : 'Tap to join'}</small>
+          <b>{identified ? pseudonym : 'Unknown'}</b>
+          <small>{known ? `${Math.round((similarity ?? 0) * 100)} % match` : candidate ? `${Math.round((similarity ?? 0) * 100)} % candidate` : 'Tap to join'}</small>
         </span>
       </span>
     </button>

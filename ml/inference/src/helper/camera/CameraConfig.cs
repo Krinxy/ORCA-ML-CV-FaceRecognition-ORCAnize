@@ -17,11 +17,31 @@ using Orca.Config;
 
 namespace Orca.Inference.Camera;
 
-public class CameraConfig
+public static class CameraConfig
 {
+    public static string Id(Settings settings) => First(settings, "id") ?? "camera";
+
     public static string Source(Settings settings) => First(settings, "source") ?? "webcam";
 
-    public static string Device(Settings settings) => First(settings, "device") ?? "/dev/video0";
+    public static string Device(Settings settings)
+    {
+        var device = First(settings, "device");
+        return device is not null && !device.StartsWith("/dev/", StringComparison.Ordinal)
+            ? device
+            : OperatingSystem.IsWindows() ? "0" : device ?? "/dev/video0";
+    }
+
+    public static int InferIntervalMs(Settings settings)
+    {
+        var fps = settings.Get("ml", "cameras") is IList<object> cameras
+            && cameras[0] is IDictionary<object, object> map
+            && map.TryGetValue("infer_fps", out var value)
+            && double.TryParse(value?.ToString(), out var parsed)
+            && parsed > 0
+                ? parsed
+                : 5;
+        return (int)Math.Max(50, 1000 / fps);
+    }
 
     private static string? First(Settings settings, string key)
     {

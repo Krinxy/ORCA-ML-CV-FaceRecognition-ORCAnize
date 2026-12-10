@@ -44,6 +44,7 @@ function usePhoto(): boolean {
 
 export function HomePage() {
   const photo = usePhoto()
+
   return (
     <>
       <section className="hero on-navy" aria-labelledby="hero-h">

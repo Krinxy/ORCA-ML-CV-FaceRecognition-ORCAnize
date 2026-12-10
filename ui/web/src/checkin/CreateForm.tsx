@@ -126,7 +126,7 @@ export function CreateForm({ idPrefix, isTaken, suggest, onSubmit }: Props) {
       <label className="check">
         <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} aria-invalid={!!errors.consent}
           aria-describedby={errors.consent ? id('consent-err') : undefined} />
-        <span>I agree that ORCA stores a numeric face vector under your nickname. No image is kept.</span>
+        <span>I agree that live mode stores a numeric face vector under my nickname. No image is kept; mock mode stores no vector.</span>
       </label>
       {errors.consent && (
         <p id={id('consent-err')} className="field__err">

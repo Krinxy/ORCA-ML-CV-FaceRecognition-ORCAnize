@@ -35,7 +35,7 @@ ORCA (Open Robotics Club Ansbach) is a robotics club in Ansbach. Its members mee
 - **Join on the spot.** An unknown face is dropped at once. The screen shows a QR code, and the newcomer picks a nickname, gives consent and enters the meeting code word that only people at the meeting know.
 - **See who came.** Attendance counts per calendar week, a ranking by nickname on the Dates page, and a dashboard that shows how often the recognition was right.
 - **Stay in control.** Members appear by nickname only. Only admin and moderator can resolve one. Deleting your data is part of the design, in the UI and over the API.
-- **Run it on a Pi or a PC.** One Docker Compose stack for a Raspberry Pi (arm64) in the club room, no cloud account. The web UI also opens in a desktop window on Windows, Linux and macOS.
+- **Run it on a PC.** The root launcher builds and opens the complete local desktop app; camera frames go to the in-process ML service over loopback. A separate Compose deployment is planned for the Raspberry Pi.
 
 <details>
 <summary><b>Privacy: before the camera records anything</b></summary>
@@ -83,10 +83,11 @@ The sweep command measures from which face size and JPEG quality a person is no 
 ## Try it
 
 1. `git clone https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize && cd ORCA-ML-CV-FaceRecognition-ORCAnize`
-2. `./orca.cmd` (Windows: `orca`). It needs Docker and starts the web UI with demo data. No camera is needed.
-3. Open http://localhost:8080.
+2. Install the .NET 10 SDK and Node.js. On Windows, install the WebView2 Runtime if it is not already present.
+3. Run `orca.cmd` from the repository root on Windows or `bash orca.sh` on Linux. It builds the web UI, publishes a self-contained executable for Windows or Linux x64/ARM64, and launches it. Docker is not used.
+4. Open Check-in and allow camera access when prompted. The desktop app starts in live mode there; no camera is probed or requested on other pages. It downloads the pinned YuNet/SFace models on first launch if needed. Camera frames are processed locally in memory and are not written to disk.
 
-The full stack behind Caddy answers at http://orca.localhost/orcanize/. Setup for Linux, Raspberry Pi OS and Windows: [`docs/quicksetup.md`](docs/quicksetup.md).
+The calendar, membership, and check-in domain screens still use mock data; only the live camera-to-ML path is connected. Setup details: [`docs/quicksetup.md`](docs/quicksetup.md).
 
 ## How it is built
 
@@ -96,11 +97,11 @@ Caddy is the only published port. The gateway serves `/api` with the modules mem
 <img src="docs/assets/diagrams/architecture.svg" alt="Architecture: clients, Caddy, UI, gateway with modules, PostgreSQL, MQTT bus, ML, depth camera and updater" width="100%">
 </div>
 
-Built with C# on .NET 10, ONNX Runtime (YuNet face detector, SFace embeddings), PostgreSQL, Mosquitto, Caddy and Docker Compose. The desktop window uses Photino.NET.
+Built with C# on .NET 10, ONNX Runtime (YuNet face detector, SFace embeddings), and Photino.NET for the local desktop app. PostgreSQL, Mosquitto, Caddy, and Docker Compose are reserved for a future separate deployment.
 
 ## Status
 
-CI runs on every push to main: secrets scan, Ruff, .NET format and tests, and a build plus Trivy scan of the UI, gateway and ML images. Prototype: the web UI runs with demo data, plus a project scaffold and a recognition spike in `ml/inference` that works with a PC webcam. The depth camera is not here yet, and the Compose stack has not run on a Pi. Login and IAM come later through Kubernetes. Frontend polish is tracked in [issue #1](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/issues/1).
+CI runs on every push to main: secrets scan, Ruff, .NET format and tests, and image checks for deployment artifacts. The local desktop app connects the live camera preview to the in-process recognition service; other domain screens still use mock data. The depth camera is not here yet, and the separate Compose deployment has not run on a Pi. Login and IAM come later. Frontend polish is tracked in [issue #1](https://github.com/Krinxy/ORCA-ML-CV-FaceRecognition-ORCAnize/issues/1).
 
 ## Docs
 

@@ -1,18 +1,36 @@
 # Quick setup
 
-1. **Clone, then run** `sh tools/bootstrap.sh` (Windows: Git Bash). It sets the git hooks, creates `config/.env` from `config/env.example` (read through the `SecretManager`, provider `env | file | aws` in `config/config.yaml`) and checks .NET and Docker. Then set your name: `git config github.user <your-github-name>` (it becomes the `Author` in every file header).
-2. **Install** the .NET SDK 10 and Docker (Docker Desktop on Windows).
-3. **Fetch the models**: `cd ml/inference && dotnet run -- fetch-models`. It downloads the face detector (YuNet) and the embedding model (SFace, 38 MB) from the `url` in `config/config.yaml`, checks `sha256` and `max_mb`, and writes to `data/models/` (never in git). To swap a model change `file`, `url`, `sha256` and `preprocess` under `ml.approaches`, then run `fetch-models`; enrolled people must enroll again.
-4. **Enroll and recognize** with the PC webcam: `cd ml/inference && dotnet run -- enroll <pseudonym> webcam`, then `dotnet run -- recognize webcam`. More commands: `list`, `forget <pseudonym>`, `sweep` (from which resolution or compression a person is no longer recognized). On Windows set `device: 0` in `config/config.yaml`.
-5. **Build the image** (lint, tests and smoke test run inside): `docker build -f ml/inference/Dockerfile -t orca-ml:dev .`
-6. **Web UI for development**: `cd ui/web && npm install && npm run dev`. The Docker route is `./orca.cmd`, then http://localhost:8080.
-7. **Run the stack**: `docker compose -f config/deploy/compose.yaml --env-file config/.env up` (not tested yet).
+## Run the desktop app
 
-## Hooks
+1. Install the .NET 10 SDK and Node.js. On Windows, install the WebView2 Runtime if it is not already present. On Linux, install the GTK 3 and WebKitGTK runtime libraries required by Photino.
+2. From the repository root, run `orca.cmd` on Windows or `bash orca.sh` on Linux. The launcher installs locked web dependencies if needed, builds the UI, publishes a self-contained executable for the current OS and architecture, and launches it. Linux x64 and ARM64 are selected automatically. No Docker or `.env` file is needed.
+3. Open Check-in and allow camera access when prompted. The desktop app checks for its local ML interface only on that page, then starts the configured camera. Other pages do not probe or request the camera. The pinned YuNet/SFace models download on first launch and are stored under the ignored `data/models/` directory.
+4. The preview uses the same camera stream as inference. JPEG frames are sent over the app's loopback API, processed in memory, and not saved. Recognition publishes local face events to the UI. At the configured 0.8 cosine-similarity cutoff, tapping a match checks the person in; a lower-scoring candidate asks whether it is them and offers profile creation if not.
 
-- `pre-commit`: author, header, no data/models in git, UTF-8/LF, YAML, ruff, gitleaks, `dotnet format`, build, tests. Writes `output/reports/latest-commit.md`.
-- `pre-push`: everything above plus the tests of all projects. A push is blocked until all of it is green. The CI builds and scans the images; set `ORCA_CHECK_IMAGES=1` to build them locally before a push. Report: `output/reports/latest-push.md`.
+The local executable currently wires only the camera-to-ML path. Membership, calendar, attendance, and dashboard data remain mock-backed.
 
-The threshold in `config/params.yaml` is `null` on purpose: without a value only the similarity is shown, no decision is made.
+## Configure the local interface
 
-Test hardware: see `hardware.md`. Open: memory limits, 64-bit OS.
+`config/config.yaml` controls live/mock mode, the loopback host and port, frame/event API paths, maximum JPEG size, camera ID, inference FPS, and desktop log verbosity. The desktop API rejects non-loopback hosts and oversized frames. Its event stream is in-process; MQTT is not used by this desktop build and can be added later behind the stream interface.
+
+The models are downloaded from the URLs in `config/config.yaml` and checked against the configured SHA-256 and size. They are never stored in Git. To change a model, update its file, URL, checksum, and preprocessing settings; enrolled people must enroll again.
+
+## Run inference tools directly
+
+From `ml\inference`, use `dotnet run -- enroll <pseudonym> webcam` to enroll from one front-facing camera frame, or `dotnet run -- camera-loop webcam` for continuous recognition. The local gallery stores embeddings, not captured images. On Windows, configure the camera device in `config/config.yaml`.
+
+The offline ingest/split/preprocess/evaluate runner remains optional and separate from live inference:
+
+```powershell
+dotnet run --project ml\pipeline\Orca.Pipeline.csproj -- run --input <image-root>
+```
+
+Each pseudonymous identity folder needs an `identity.json` granting `consent_for_offline_evaluation`. Custom augmentation and network training are not implemented.
+
+## Development checks
+
+- Web UI: `cd ui\web`, then `npm ci`, `npm test -- --run`, and `npm run build`.
+- .NET: `dotnet build` and `dotnet test` from the repository root.
+- Git hooks and headers: `sh tools/bootstrap.sh` (Windows: Git Bash). This is optional for running the desktop app.
+
+The threshold in `config/params.yaml` is intentionally `null` until evaluation defines it. The app may show similarity, but must not auto-confirm an identity.

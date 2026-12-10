@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\inference\OrcaInference.csproj" />
+    <ProjectReference Include="..\..\pipeline\Orca.Pipeline.csproj" />
   </ItemGroup>
 
 </Project>

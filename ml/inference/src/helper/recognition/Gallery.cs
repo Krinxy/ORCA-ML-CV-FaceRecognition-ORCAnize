@@ -48,7 +48,7 @@ public class Gallery(Settings settings, Dictionary<string, List<float[]>>? peopl
             (null, _) => new Decision(DecisionStatus.Unknown, null, 0),
             (_, null) => new Decision(DecisionStatus.ThresholdUnset, name, score),
             (_, { } limit) when score >= limit => new Decision(DecisionStatus.Match, name, score),
-            _ => new Decision(DecisionStatus.Unknown, null, score),
+            _ => new Decision(DecisionStatus.Unknown, name, score),
         };
     }
 }

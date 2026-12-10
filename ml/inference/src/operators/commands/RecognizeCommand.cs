@@ -26,8 +26,10 @@ public class RecognizeCommand(Context context) : ICommand
         var gallery = context.Store.Load(context.Embedder.Id, out _);
         Context.Prompt("Recognition: walk up to the camera and look at it.", source);
         using var frame = camera.Capture();
-        var vector = context.Embed(frame);
+        using var face = context.Align(frame);
+        var vector = context.EmbedAligned(face);
         var decision = gallery.Decide(vector);
+        Console.WriteLine($"Frame {frame.Width}x{frame.Height} -> face input {face.Width}x{face.Height} -> SFace embedding {vector.Length}D.");
         Console.WriteLine(Context.Describe(decision));
         if (decision.Status == DecisionStatus.Unknown)
         {

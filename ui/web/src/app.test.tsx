@@ -15,7 +15,7 @@
 // =============================================================================
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { parseHash } from './useHashRoute'
 
@@ -23,6 +23,10 @@ const open = (route: string) => {
   window.location.hash = `#/${route}`
   return render(<App />)
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('hash routing', () => {
   it('parses known routes, keeps #/ranking as an alias for dates and falls back to home', () => {
@@ -74,6 +78,11 @@ describe('home', () => {
     open('home')
     expect(screen.getByRole('link', { name: 'Check in' })).toHaveAttribute('href', '#/checkin')
     expect(screen.getByRole('link', { name: 'See dates' })).toHaveAttribute('href', '#/dates')
+  })
+
+  it('hides the desktop shutdown control when no desktop API is available', () => {
+    open('home')
+    expect(screen.queryByRole('button', { name: 'Close app' })).not.toBeInTheDocument()
   })
 
   it('shows no photo box until a workshop photo exists, then shows the photo', async () => {

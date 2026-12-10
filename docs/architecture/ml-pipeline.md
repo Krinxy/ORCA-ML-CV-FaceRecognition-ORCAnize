@@ -1,60 +1,52 @@
-# ML pipeline
+# Live face-recognition pipeline
 
-Python only in `ml/`. Each stage has its own folder and reads its values from `config/params.yaml`. Models are exchangeable through the registry in `config/config.yaml` (`ml.detector`, `ml.embedder`): `source: imported` or `custom`.
+The current path is camera-first: it uses pretrained YuNet and SFace models, enrolls people from live camera captures, and compares embeddings. It does not need an image folder or train a network. Runtime settings live in `config/config.yaml` and `config/params.yaml`.
 
-```
-ml/pipeline/01-ingest/     read data, check license and consent
-ml/pipeline/02-split/      train / val / test, separated by person
-ml/pipeline/03-preprocess/ detect face, align, resize to 112x112, normalize
-ml/pipeline/04-augment/    rotation, lighting, blur, occlusion, negative examples
-ml/pipeline/05-train/      retraining (head: arcface or softmax)
-ml/pipeline/06-extract/    compute feature vectors
-ml/pipeline/07-evaluate/   FAR, FRR, EER, rank-1, rejection of unknowns
-ml/inference/            runtime in the container: camera, detection, event to the bus
+```text
+camera frame (BGR, in memory)
+  -> YuNet face detection and landmark alignment
+  -> SFace preprocessing (aligned 112x112 RGB input)
+  -> SFace 128-dimensional embedding
+  -> cosine comparison with enrolled embeddings
+  -> match / unknown / candidate score
 ```
 
-## Order
+Enrollment discards each captured frame after extracting its embedding. The gallery stores embeddings only. The current configuration enrolls one front-facing capture per person; increase `ml.enroll.min_images` and configure `ml.enroll.views` only if testing shows that extra captures help. Re-enrollment is required if the embedding model changes.
 
-ingest, split, preprocess, augment (train only), train, extract, evaluate. The threshold in `params.yaml` is only set after `evaluate` on the test split.
+## Run on Windows
 
-## Rules
+From the repository root:
 
-1. **Split by person:** the same person is never in both train and test. Otherwise the metrics are too good and worthless for "new person".
-2. **Augmentation on train only.** Val and test stay unchanged.
-3. **Test unknowns:** the test contains people the model has never seen, otherwise rejection cannot be measured.
-4. **Two images per member:** that is the hypothesis. Metric: rank-1 and FAR with 2 enrollment images against 5 images.
-5. **Fixed seeds**, reproducible results, metrics per run in `output/` (not in the repo).
-6. **Model files** only as `.onnx` or `safetensors`, never `pickle`, and not in the repo.
+```powershell
+cd ml\inference
+dotnet run -- fetch-models
+dotnet run -- enroll <pseudonym> webcam
+dotnet run -- camera-loop webcam
+```
 
-## What runs where
+`fetch-models` downloads the pinned ONNX models from Hugging Face into the ignored `data/models/` directory and checks their configured SHA-256 values. `enroll` captures from the camera and reports the frame size, aligned face size, embedding dimension, and that the image was discarded. `camera-loop` prints the same processing stages and the gallery decision for each frame. `recognize webcam` is available for a single capture.
 
-| Part | Location | Language | In the Pi image |
-| --- | --- | --- | --- |
-| `ml/pipeline` (ingest to evaluate) | PC, separate | C# (TorchSharp) or Python per ADR | no |
-| `ml/inference` (camera, detection, gallery) | Pi, container | C# (ONNX Runtime) | yes |
+The webcam should be configured as device `0` on Windows. The Pi camera uses its configured Linux device. The gallery is stored at the configured `ml.gallery_file` path (currently `data/gallery.json`); do not commit it because embeddings are sensitive biometric data.
 
-The pipeline is its own console project with its own manifest file. Its result is a model file (`.onnx`) plus metrics. Only this file goes to the Pi.
+## Decision threshold
 
-## CI/CD split
+`recognition.threshold` is initially set to `0.8` cosine similarity as requested for the live check-in flow. Matches at or above it can be checked in directly when tapped; below it, the closest enrolled person is shown as a candidate and the user can confirm or create a profile. This is an initial cutoff, not a measured accuracy guarantee: evaluate it against consented enrollment and probe captures under realistic camera conditions before relying on it in production. Thirty enrolled people is a small gallery computationally; it does not by itself guarantee recognition accuracy or a safe threshold.
 
-1. **Runtime job:** builds the image (`ml/inference/Dockerfile`). Lint, tests and the smoke test `selftest` run inside the image build, coverage 80 %. Nothing is built outside the image and then copied in. Multi-arch (amd64, arm64) via `docker buildx`.
-2. **Pipeline job:** builds `ml/pipeline` and tests only with tiny synthetic fixtures. No training, no real data.
-3. **Data guard:** fails on images, datasets or models in a commit (`*.onnx`, `*.pt`, `*.safetensors`, `ml/data/`) and on files over 5 MB.
-4. **Model publication:** manual job. Uploads the model and `sha256` to the model store (location still open, e.g. release asset or file server).
-5. **Deploy:** image tag plus model reference come from `config/config.yaml`. The Pi downloads the model, checks `sha256` and size, and does not start on a mismatch. Rollback = previous image tag and previous model hash.
+## Image handling and future stages
 
-## Model size
+Keep the camera frame in color for YuNet and SFace; do not grayscale, edge-filter, or JPEG-compress the in-memory frame for this path. The current stages process one frame at a time, keeping memory use bounded without saving image files.
 
-Yes, this becomes a requirement: `ml.models.max_mb` (placeholder 50, set after the Pi measurement). It applies per file and also limits load time and RAM.
+`ml/pipeline` is a separate, optional offline workflow for consented image datasets. It can ingest and hash images, make identity-disjoint splits, preprocess them, and evaluate pretrained embeddings. It is not called by live enrollment or recognition. `04-augment` and `05-train` remain placeholders: custom network training is not implemented, and the live setup continues to use pretrained models and embeddings.
 
-## Model reference instead of file
+Run the optional workflow from the repository root only when you have an authorized dataset:
 
-Best case: the config only states where the model lives (`store_url_env`, `file`, `sha256`). A script downloads it once the model exists. I will write that script then.
+```powershell
+dotnet run --project ml\pipeline\Orca.Pipeline.csproj -- fetch-models
+dotnet run --project ml\pipeline\Orca.Pipeline.csproj -- run --input <image-root>
+```
 
-## Privacy and training data
+The input has one pseudonymous identity folder per person with an `identity.json` that explicitly sets `consent_for_offline_evaluation` to `true`. Reports go to ignored `output/ml-pipeline/`; no source images, aligned crops, or embeddings are copied there. The `train` split supplies gallery prototypes for diagnostic evaluation, not network training.
 
-Training uses public datasets with a verified license. Member data may only enter training with an additional, separate consent and must then be briefly stored as an image. This contradicts "no images". The default stays `training.enabled: false`.
+TODO: add an opt-in visual trace for the stages inside the loaded model (for example, ONNX intermediate outputs where available). Current runtime output shows capture dimensions, aligned input dimensions, embedding size, and gallery classification, without writing frames or embeddings to reports.
 
-## Open
-
-Which dataset, which base model (SCRFD, MobileFaceNet are suggestions), measurement on the real Pi.
+Infrared/depth support should be added as a separately evaluated model approach when that hardware exists. Do not mix those modalities into the RGB SFace input.

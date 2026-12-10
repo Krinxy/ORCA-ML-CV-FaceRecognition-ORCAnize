@@ -19,3 +19,4 @@ ml/runs/
 datasets/
 CLAUDE.md
 output/reports/
+.vscode/

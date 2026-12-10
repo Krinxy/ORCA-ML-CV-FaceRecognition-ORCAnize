@@ -22,11 +22,11 @@ using Orca.Inference.Vision;
 
 namespace Orca.Inference.Commands;
 
-public class Context(Settings settings)
+public class Context(Settings settings) : IDisposable
 {
     private readonly CameraRegistry cameras = new(settings);
     private readonly Preprocessor preprocessor = new(settings);
-    private IEmbedder? embedder;
+    private OnnxEmbedder? embedder;
     private FaceAligner? aligner;
 
     public Settings Settings { get; } = settings;
@@ -38,13 +38,29 @@ public class Context(Settings settings)
     public ICameraSource Camera(string? source, IEnumerable<string> files) => cameras.Resolve(source, files);
 
     public Mat Align(Mat frame)
+        => Align(frame, out _, out _);
+
+    public Mat Align(Mat frame, out Rect? faceBox, out int faceCount)
     {
         if (Settings.Str("ml", "detector", "enabled") == "false")
         {
+            faceBox = null;
+            faceCount = 0;
             return frame.Clone();
         }
         aligner ??= new FaceAligner(Settings);
-        return aligner.Align(frame) ?? throw new NoFaceException();
+        return aligner.Align(frame, out faceBox, out faceCount) ?? throw new NoFaceException();
+    }
+
+    public IReadOnlyList<AlignedFace> AlignAll(Mat frame)
+    {
+        if (Settings.Str("ml", "detector", "enabled") == "false")
+        {
+            return [new AlignedFace(frame.Clone(), null)];
+        }
+
+        aligner ??= new FaceAligner(Settings);
+        return aligner.AlignAll(frame);
     }
 
     public float[] EmbedAligned(Mat face) => Embedder.Embed(preprocessor.Run(face));
@@ -68,7 +84,15 @@ public class Context(Settings settings)
     public static string Describe(Decision d) => d.Status switch
     {
         DecisionStatus.Match => $"MATCH {d.Name} (similarity {d.Similarity:F3})",
+        DecisionStatus.Unknown when d.Name is { } candidate => $"CANDIDATE {candidate} (similarity {d.Similarity:F3})",
         DecisionStatus.Unknown => $"UNKNOWN / new person (best similarity {d.Similarity:F3})",
-        _ => $"NO DECISION: threshold is a placeholder in config/params.yaml. Best candidate {d.Name}, similarity {d.Similarity:F3}.",
+        _ => $"NO DECISION: recognition threshold is not configured. Best candidate {d.Name}, similarity {d.Similarity:F3}.",
     };
+
+    public void Dispose()
+    {
+        aligner?.Dispose();
+        embedder?.Dispose();
+        GC.SuppressFinalize(this);
+    }
 }

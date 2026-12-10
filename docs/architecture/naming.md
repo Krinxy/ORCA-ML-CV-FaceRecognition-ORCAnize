@@ -36,4 +36,4 @@ Rules: one class per file, class names are nouns, methods are verbs, folders are
 
 Shared code (settings, `SecretManager` with providers env, file, aws) lives in `config/lib` as its own package `Orca.Config`, used by `ml/inference` and `app/`.
 
-`ml/inference` (runs on the Pi), `ml/pipeline/01-ingest ... 07-evaluate` (runs on the PC, number = execution order), `ml/tests`.
+`ml/inference` (live camera and embedding runtime on the Pi), `ml/pipeline/01-ingest ... 07-evaluate` (reserved for a future optional offline workflow; number = stage order), `ml/tests`.

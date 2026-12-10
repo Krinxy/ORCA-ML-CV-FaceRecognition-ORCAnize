@@ -13,7 +13,7 @@
 // Author:         Krinxy
 // Last modified:  2026-12-02
 // =============================================================================
-import { FlaskConical, Maximize, Minimize, Network, ScanFace, Users, Video, VideoOff } from 'lucide-react'
+import { Activity, FlaskConical, Maximize, Minimize, Network, ScanFace, Users, Video, VideoOff } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Segmented } from '../components/Segmented'
 import type { CameraState } from '../hooks'
@@ -30,10 +30,14 @@ interface Props {
   onStop: () => void
   count: number
   fullscreen: { supported: boolean; active: boolean; toggle: () => void }
+  diagnosticsOpen: boolean
+  onToggleDiagnostics: () => void
 }
 
 /** Overlay controls along the top edge of the stage. */
-export function StageBar({ mode, onMode, source, onSource, cameraState, onStop, count, fullscreen }: Props) {
+export function StageBar({
+  mode, onMode, source, onSource, cameraState, onStop, count, fullscreen, diagnosticsOpen, onToggleDiagnostics,
+}: Props) {
   return (
     <div className="stagebar">
       <div className="stagebar__left">
@@ -52,6 +56,9 @@ export function StageBar({ mode, onMode, source, onSource, cameraState, onStop, 
         )}
       </div>
       <div className="stagebar__right">
+        <Button variant="chip" collapse icon={Activity} aria-expanded={diagnosticsOpen} onClick={onToggleDiagnostics}>
+          {diagnosticsOpen ? 'Hide diagnostics' : 'Diagnostics'}
+        </Button>
         <p className="countchip">
           <Users size={20} strokeWidth={2} aria-hidden="true" />
           Checked in today: <strong>{count}</strong>

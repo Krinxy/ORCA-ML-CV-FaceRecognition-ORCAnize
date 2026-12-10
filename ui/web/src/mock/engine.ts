@@ -20,25 +20,28 @@ export interface Box {
   cx: number
   top: number
   h: number
+  w?: number
 }
 
 export interface Detection {
   id: string
-  kind: 'known' | 'unknown'
+  kind: 'known' | 'candidate' | 'unknown'
   pseudonym?: string
   similarity?: number
+  sourceFaceBox?: { x: number; y: number; width: number; height: number }
   box: Box
 }
 
 type Seed = Omit<Detection, 'id'>
 
 const known = (pseudonym: string, similarity: number, box: Box): Seed => ({ kind: 'known', pseudonym, similarity, box })
+const candidate = (pseudonym: string, similarity: number, box: Box): Seed => ({ kind: 'candidate', pseudonym, similarity, box })
 const unknown = (box: Box): Seed => ({ kind: 'unknown', box })
 
 // The first scene shows a known and an unknown face so both flows are reachable right after load.
 export const SCENES: Seed[][] = [
   [known('a3f9', 0.91, { cx: 34, top: 17, h: 60 }), unknown({ cx: 62, top: 22, h: 55 })],
-  [known('k7m2', 0.87, { cx: 48, top: 17, h: 62 })],
+  [known('k7m2', 0.87, { cx: 48, top: 17, h: 62 }), candidate('domi', 0.72, { cx: 76, top: 24, h: 51 })],
   [unknown({ cx: 46, top: 18, h: 60 })],
   [known('b81c', 0.93, { cx: 30, top: 21, h: 56 }), known('q9x4', 0.89, { cx: 60, top: 17, h: 60 })],
   [],

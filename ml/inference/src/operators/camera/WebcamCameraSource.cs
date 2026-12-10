@@ -32,16 +32,23 @@ public sealed class WebcamCameraSource : ICameraSource
         {
             throw new InvalidOperationException($"camera not available: {device}");
         }
+        WarmUp();
     }
 
     public Mat Capture()
     {
         var frame = new Mat();
+        capture.Read(frame);
+        return frame.Empty() ? throw new InvalidOperationException("camera returned no frame") : frame;
+    }
+
+    private void WarmUp()
+    {
+        using var frame = new Mat();
         for (var i = 0; i < warmupFrames; i++)
         {
             capture.Read(frame);
         }
-        return frame.Empty() ? throw new InvalidOperationException("camera returned no frame") : frame;
     }
 
     public void Dispose() => capture.Dispose();
