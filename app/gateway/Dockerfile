@@ -14,6 +14,7 @@ RUN dotnet publish app/gateway -c Release --no-restore -o /out
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 ARG ORCA_VERSION=dev
 ENV ORCA_VERSION=$ORCA_VERSION ASPNETCORE_URLS=http://+:8080 ORCA_CONFIG_DIR=/app/config
+RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /out .
 COPY config/config.yaml config/params.yaml /app/config/
