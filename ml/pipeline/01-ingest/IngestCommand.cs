@@ -20,10 +20,8 @@ namespace Orca.Pipeline.Ingest;
 
 public sealed class IngestCommand
 {
-    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".bmp", ".jpeg", ".jpg", ".png", ".webp",
-    };
+    private static readonly HashSet<string> ImageExtensions =
+        new([".bmp", ".jpeg", ".jpg", ".png", ".webp"], StringComparer.OrdinalIgnoreCase);
 
     public static IngestManifest Run(string inputDirectory)
     {

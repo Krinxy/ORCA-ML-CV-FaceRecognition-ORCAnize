@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <Compile Remove="tests/**" />
+    <Content Remove="tests/**" />
   </ItemGroup>
 
   <ItemGroup>

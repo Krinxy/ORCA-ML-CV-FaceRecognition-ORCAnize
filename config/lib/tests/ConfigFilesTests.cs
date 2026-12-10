@@ -24,6 +24,6 @@ public class ConfigFilesTests
     {
         var settings = Settings.Load();
         Assert.Equal("rgb", settings.Str("ml", "embedder", "approach"));
-        Assert.Null(settings.Num("recognition", "threshold"));
+        Assert.Equal(0.8, settings.Num("recognition", "threshold"));
     }
 }
